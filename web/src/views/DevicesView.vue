@@ -169,8 +169,47 @@ async function openConnectModal() {
 }
 
 async function copyCommand() {
-  await navigator.clipboard.writeText(connectInfo.command_example);
-  ElMessage.success("已复制到剪贴板");
+  const text = connectInfo.command_example;
+  if (!text) {
+    ElMessage.warning("暂无可复制的启动命令");
+    return;
+  }
+
+  let copied = false;
+  if (navigator.clipboard && window.isSecureContext) {
+    try {
+      await navigator.clipboard.writeText(text);
+      copied = true;
+    } catch {
+      copied = false;
+    }
+  }
+
+  if (!copied) {
+    const textarea = document.createElement("textarea");
+    textarea.value = text;
+    textarea.setAttribute("readonly", "");
+    textarea.style.position = "fixed";
+    textarea.style.top = "-9999px";
+    textarea.style.left = "-9999px";
+    document.body.appendChild(textarea);
+    textarea.focus();
+    textarea.select();
+    textarea.setSelectionRange(0, text.length);
+    try {
+      copied = document.execCommand("copy");
+    } catch {
+      copied = false;
+    } finally {
+      document.body.removeChild(textarea);
+    }
+  }
+
+  if (copied) {
+    ElMessage.success("复制成功");
+  } else {
+    ElMessage.error("复制失败，请手动选中命令复制");
+  }
 }
 
 async function editTags(row: any) {
