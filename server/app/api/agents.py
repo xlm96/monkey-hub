@@ -1,0 +1,48 @@
+from fastapi import APIRouter, Depends, Request
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from ..config import settings
+from ..db.models import Agent
+from ..db.session import get_db
+from ..services.auth import get_current_user_payload
+
+router = APIRouter(prefix="/api/agents", tags=["agents"])
+
+
+@router.get("")
+async def list_agents(
+    db: AsyncSession = Depends(get_db),
+    _: dict = Depends(get_current_user_payload),
+):
+    res = await db.execute(select(Agent).order_by(Agent.status.desc(), Agent.name))
+    agents = res.scalars().all()
+    return [
+        {
+            "id": a.id,
+            "name": a.name,
+            "host_ip": a.host_ip,
+            "os_info": a.os_info,
+            "version": a.version,
+            "supported_engines": a.supported_engines_json or [],
+            "status": a.status,
+            "last_heartbeat_at": a.last_heartbeat_at,
+            "created_at": a.created_at,
+        }
+        for a in agents
+    ]
+
+
+@router.get("/connect-info")
+async def agent_connect_info(
+    request: Request,
+    _: dict = Depends(get_current_user_payload),
+):
+    scheme = "wss" if request.url.scheme == "https" else "ws"
+    host = request.headers.get("host") or f"127.0.0.1:{settings.port}"
+    ws_url = f"{scheme}://{host}/ws/agent"
+    return {
+        "ws_url": ws_url,
+        "agent_token": settings.agent_token,
+        "command_example": f'python agent/run.py --server "{ws_url}" --token "{settings.agent_token}" --name "office-pc-01"',
+    }

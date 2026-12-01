@@ -1,0 +1,30 @@
+services:
+  server:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    restart: unless-stopped
+    environment:
+      MONKEYHUB_DATABASE_URL: "sqlite+aiosqlite:///./storage/monkeyhub.db"
+      MONKEYHUB_STORAGE_DIR: "/app/server/storage"
+      MONKEYHUB_JWT_SECRET: "${MONKEYHUB_JWT_SECRET:-change-me-in-production-monkeyhub-secret-key}"
+      MONKEYHUB_ADMIN_USERNAME: "${MONKEYHUB_ADMIN_USERNAME:-admin}"
+      MONKEYHUB_ADMIN_PASSWORD: "${MONKEYHUB_ADMIN_PASSWORD:-admin123}"
+      MONKEYHUB_AGENT_TOKEN: "${MONKEYHUB_AGENT_TOKEN:-monkeyhub-agent-token-change-me}"
+      MONKEYHUB_PUBLIC_BASE_URL: "${MONKEYHUB_PUBLIC_BASE_URL:-http://localhost:8080}"
+      MONKEYHUB_DEFAULT_TIMEZONE: "${MONKEYHUB_DEFAULT_TIMEZONE:-Asia/Shanghai}"
+    volumes:
+      - monkeyhub_storage:/app/server/storage
+
+  web:
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - server
+    ports:
+      - "8080:80"
+
+volumes:
+  monkeyhub_storage:
