@@ -1,3 +1,5 @@
+from urllib.parse import urlparse
+
 from fastapi import APIRouter, Depends, Request
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -38,8 +40,20 @@ async def agent_connect_info(
     request: Request,
     _: dict = Depends(get_current_user_payload),
 ):
-    scheme = "wss" if request.url.scheme == "https" else "ws"
-    host = request.headers.get("host") or f"127.0.0.1:{settings.port}"
+    forwarded_proto = request.headers.get("x-forwarded-proto", "").split(",")[0].strip().lower()
+    is_https = forwarded_proto == "https" or request.url.scheme == "https"
+    scheme = "wss" if is_https else "ws"
+
+    host = (
+        request.headers.get("x-forwarded-host", "").split(",")[0].strip()
+        or request.headers.get("host", "").strip()
+        or f"127.0.0.1:{settings.port}"
+    )
+    if ":" not in host:
+        pub = urlparse(settings.public_base_url)
+        if pub.port and (not pub.hostname or pub.hostname == host):
+            host = f"{host}:{pub.port}"
+
     ws_url = f"{scheme}://{host}/ws/agent"
     return {
         "ws_url": ws_url,
