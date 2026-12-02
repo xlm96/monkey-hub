@@ -1,8 +1,40 @@
-# MonkeyHub · 轻量级分布式 Android 稳定性压测平台
+<div align="center">
 
-MonkeyHub 面向测试开发与移动 QA 团队，提供 **云端 Web 统一管理** 与 **多宿主机 USB 真机群控** 能力，内置原生 `adb_monkey` 与字节跳动 `Fastbot_Android` 双引擎，集成 **按需 `scrcpy` 实时画面预览**、**Crash / ANR 捕获与指纹去重**、**性能监控曲线**、**Cron 定时压测** 及 **SMTP 邮件告警**。
+# MonkeyHub
+
+**轻量级分布式 Android 稳定性压测平台**
+
+云端 Web 统一管理 · 多宿主机 USB 真机群控 · `adb_monkey` & `Fastbot_Android` 双引擎 · 按需 `scrcpy` 实时投屏
+
+<p>
+  <img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white" alt="Python 3.10+" />
+  <img src="https://img.shields.io/badge/FastAPI-0.115%2B-009688?logo=fastapi&logoColor=white" alt="FastAPI" />
+  <img src="https://img.shields.io/badge/Vue-3.5-4FC08D?logo=vuedotjs&logoColor=white" alt="Vue 3" />
+  <img src="https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white" alt="Docker Compose" />
+  <a href="https://github.com/xlm96/monkey-hub/stargazers">
+    <img src="https://img.shields.io/github/stars/xlm96/monkey-hub?style=flat" alt="GitHub Stars" />
+  </a>
+  <a href="https://github.com/xlm96/monkey-hub/issues">
+    <img src="https://img.shields.io/github/issues/xlm96/monkey-hub?style=flat" alt="GitHub Issues" />
+  </a>
+</p>
+
+<p>
+  <a href="#核心特性">核心特性</a> •
+  <a href="#界面预览">界面预览</a> •
+  <a href="#架构设计">架构设计</a> •
+  <a href="#快速开始">快速开始</a> •
+  <a href="#使用教程">使用教程</a> •
+  <a href="#环境变量说明">环境变量</a> •
+  <a href="#常见问题排查">常见问题</a> •
+  <a href="#致谢与第三方声明">致谢</a>
+</p>
+
+</div>
 
 ---
+
+MonkeyHub 面向测试开发与移动 QA 团队，提供 **云端 Web 统一管理** 与 **多宿主机 USB 真机群控** 能力。插有测试机的办公电脑只需运行轻量级 Agent 主动出站注册，即可在浏览器中统一完成多机稳定性压测、实时画面查看、Crash / ANR 捕获去重、性能曲线监控、Cron 定时回归与 SMTP 邮件告警。
 
 ## 核心特性
 
@@ -18,46 +50,75 @@ MonkeyHub 面向测试开发与移动 QA 团队，提供 **云端 Web 统一管�
   - 任务执行 `FAILED` 时支持查看失败摘要、进程退出尾部输出及下载完整日志。
 - **自动化闭环**：支持 APK 上传自动解析包名并由 Agent 按 MD5 缓存自动安装、APScheduler Cron 定时压测调度、SMTP 邮件告警以及 HTML / ZIP / JSON 测试报告导出。
 
----
+## 界面预览
 
-## 目录结构
+| 设备与节点池（宿主机在线状态 & 实时画面入口） | 新建多机压测任务（双引擎切换 & 命令实时预览） |
+| :---: | :---: |
+| ![设备与节点池](docs/images/devices-pool.png) | ![新建多机压测任务](docs/images/task-create.png) |
 
-```text
-monkey-hub/
-├── server/               # FastAPI 中心服务端（REST API、WebSocket 网关、调度与告警）
-│   ├── app/
-│   ├── .env.example      # 服务端环境变量示例
-│   ├── Dockerfile
-│   ├── requirements.txt
-│   └── run.py            # 服务端启动入口（支持 --with-local-agent）
-├── agent/                # 宿主机 ADB Agent（设备监听、引擎执行、scrcpy 推流、性能采集）
-│   ├── app/
-│   ├── assets/
-│   │   ├── fastbot/      # 内置 Fastbot_Android 依赖与 Android 15+ 兼容垫片
-│   │   └── scrcpy/       # 内置官方 scrcpy-server
-│   ├── requirements.txt
-│   └── run.py            # Agent 启动入口
-├── shared/               # Server 与 Agent 共享的 Pydantic 协议与配置模型
-├── web/                  # Vue 3 + Vite + TypeScript + Element Plus + ECharts 前端
-├── deploy/               # Nginx 生产反向代理配置
-├── tests/                # pytest 单元与端到端集成测试
-└── docker-compose.yml    # Docker Compose 一键部署编排
+| 压测任务列表（多维筛选 & 异常统计） | 稳定性压测报告（性能曲线与 Crash 联动标注） |
+| :---: | :---: |
+| ![压测任务列表](docs/images/task-list.jpg) | ![稳定性压测报告](docs/images/task-report.png) |
+
+| 导出的 HTML 离线测试报告（堆栈指纹去重 · 崩溃现场截图 · Logcat 上下文） |
+| :---: |
+| ![导出的 HTML 测试报告](docs/images/report-html-export.jpg) |
+
+## 架构设计
+
+```mermaid
+flowchart LR
+    Browser["Web 控制台<br/>Vue 3 · Element Plus · ECharts<br/>WebCodecs / jmuxer"]
+
+    subgraph Cloud["中心服务端 (本地 / 云服务器 / Docker)"]
+        Nginx["Nginx / 反向代理<br/>HTTP + WebSocket"]
+        Server["FastAPI Center Server<br/>REST API · WS 网关 · APScheduler · SMTP"]
+        Storage[("SQLite + Storage<br/>APK · 引擎包 · 日志 · 截图")]
+        Nginx --> Server
+        Server --> Storage
+    end
+
+    subgraph Host1["宿主机 A (Windows / macOS / Linux)"]
+        Agent1["MonkeyHub Agent"]
+        Dev1["USB Android 真机 1..N<br/>adb_monkey · Fastbot · scrcpy · logcat"]
+        Agent1 <-->|"ADB"| Dev1
+    end
+
+    subgraph Host2["宿主机 B (办公电脑 / 机房主机)"]
+        Agent2["MonkeyHub Agent"]
+        Dev2["USB Android 真机 1..N"]
+        Agent2 <-->|"ADB"| Dev2
+    end
+
+    Browser <-->|"HTTPS / WSS"| Nginx
+    Agent1 -.->|"出站 WS 注册 & 按需推流"| Nginx
+    Agent2 -.->|"出站 WS 注册 & 按需推流"| Nginx
 ```
 
+## 技术栈
+
+| 模块 | 核心技术 |
+| --- | --- |
+| **中心服务端 (`server/`)** | Python 3.10+ · FastAPI · SQLAlchemy (Async) · SQLite (`aiosqlite`) · APScheduler · PyJWT |
+| **Web 前端 (`web/`)** | Vue 3 · TypeScript · Vite · Pinia · Element Plus · ECharts · WebCodecs / `jmuxer` |
+| **宿主机节点 (`agent/`)** | Python · `websockets` · `httpx` · ADB · `Fastbot_Android` · `scrcpy-server` |
+| **共享协议 (`shared/`)** | Pydantic v2 统一协议与配置校验模型 |
+| **部署编排 (`deploy/`)** | Docker · Docker Compose · Nginx |
+
 ---
 
-## 一、 部署教程
+## 快速开始
 
 ### 环境前置要求
 
 - **Python**: `3.10+`（推荐 `3.11+`）
-- **Node.js**: `18+`（仅源码构建前端时需要）
+- **Node.js**: `18+`（仅本地源码构建前端时需要）
 - **Android Platform Tools (`adb`)**: 宿主机需安装 `adb` 并加入系统 `PATH`（或通过 `--adb-path` 指定）
-- **被测手机**: 开启「开发者选项 → USB 调试」，并通过 USB 连接至宿主机执行 `adb devices` 确认状态为 `device`
+- **被测手机**: 开启「开发者选项 → USB 调试」，通过 USB 连接至宿主机并执行 `adb devices` 确认状态为 `device`
 
 ---
 
-### 方式 A：单机本地源码部署（推荐开发 / 局域网快速使用）
+### 方式 A：单机本地源码部署（推荐开发 / 局域网快速体验）
 
 #### 1. 克隆项目并创建虚拟环境
 
@@ -106,8 +167,10 @@ npm run dev
 如需修改默认密码、Token 或启用初始 SMTP 告警配置，可复制示例文件后修改：
 
 ```bash
-# Windows: copy server\.env.example server\.env
-# Linux / macOS: cp server/.env.example server/.env
+# Windows:
+copy server\.env.example server\.env
+# Linux / macOS:
+# cp server/.env.example server/.env
 ```
 
 #### 5. 启动服务端与本地 Agent
@@ -127,23 +190,34 @@ python server/run.py --with-local-agent
 - **用户名**：`admin`
 - **密码**：`admin123`
 
-> 若仅需单独启动服务端（不带本地 Agent），执行 `python server/run.py` 即可。
+> [!NOTE]
+> 若仅需单独启动中心服务端（不带本地 Agent），执行 `python server/run.py` 即可。
 
 ---
 
-### 方式 B：Docker Compose 云端部署 + 多宿主机接入
+### 方式 B：Docker Compose 云端部署 + 多宿主机接入（推荐团队生产使用）
 
-适合将管理平台部署在云服务器 / 内网测试服务器，再由多台插有测试机的办公电脑接入。
+适合将管理平台部署在云服务器 / 内网测试服务器，再由多台插有测试机的办公电脑远程接入。
+
+> [!WARNING]
+> 生产或局域网团队部署时，请务必修改默认 JWT 密钥、管理员密码与 Agent 接入 Token，避免未授权访问。
 
 #### 1. 云端启动 Server 与 Web 容器
 
-```bash
-# 强烈建议生产环境修改默认密钥、管理员密码与 Agent Token
-export MONKEYHUB_JWT_SECRET="replace-with-strong-jwt-secret"
-export MONKEYHUB_ADMIN_PASSWORD="replace-with-strong-admin-password"
-export MONKEYHUB_AGENT_TOKEN="replace-with-strong-agent-token"
-export MONKEYHUB_PUBLIC_BASE_URL="http://你的服务器IP或域名:8080"
+在仓库根目录创建 `.env` 文件（Linux / macOS / Windows 通用，且重启容器后配置持久生效）：
 
+```env
+MONKEYHUB_JWT_SECRET=replace-with-strong-jwt-secret
+MONKEYHUB_ADMIN_USERNAME=admin
+MONKEYHUB_ADMIN_PASSWORD=replace-with-strong-admin-password
+MONKEYHUB_AGENT_TOKEN=replace-with-strong-agent-token
+MONKEYHUB_PUBLIC_BASE_URL=http://你的服务器IP或域名:8080
+MONKEYHUB_DEFAULT_TIMEZONE=Asia/Shanghai
+```
+
+启动服务：
+
+```bash
 docker compose up -d --build
 ```
 
@@ -151,14 +225,23 @@ docker compose up -d --build
 - Web 页面默认暴露在 **`8080`** 端口（由 `web` 容器内 Nginx 托管并反代 `/api` 与 `/ws` 到 `server`）。
 - 持久化数据（SQLite 数据库、上传 APK、引擎包、日志与截图）存储在 Docker Volume `monkeyhub_storage` 中。
 - 如需公网访问，建议在外层配置 Nginx / Caddy HTTPS + WSS 反向代理，并将 `MONKEYHUB_PUBLIC_BASE_URL` 改为 `https://你的域名`。
+- Nginx 默认单次上传上限为 `200M`（见 [`deploy/nginx.conf`](deploy/nginx.conf)），如需上传更大的 APK 包体可按需调大 `client_max_body_size`。
 
-> 提示：浏览器原生 WebCodecs 硬件解码通常要求 `https://` 或 `http://localhost` / `http://127.0.0.1` 安全上下文；在非 HTTPS 的局域网 IP（如 `http://192.168.x.x:8080`）访问时，平台会自动回退到 `jmuxer` MSE 解码播放。
+> [!TIP]
+> 浏览器原生 WebCodecs 硬件解码通常要求 `https://` 或 `http://localhost` / `http://127.0.0.1` 安全上下文；在非 HTTPS 的局域网 IP（如 `http://192.168.x.x:8080`）访问时，平台会自动回退到 `jmuxer` MSE 解码播放。
 
 #### 2. 在插有手机的宿主机接入 Agent
 
-在每台连接了 Android 手机的宿主机（Windows / macOS / Linux）上准备 Python 环境与 `adb`，安装 Agent 依赖：
+在每台连接了 Android 手机的宿主机（Windows / macOS / Linux）上准备 Python `3.10+` 与 `adb`，拉取代码并安装 Agent 依赖：
 
 ```bash
+git clone https://github.com/xlm96/monkey-hub.git
+cd monkey-hub
+
+python -m venv .venv
+# Windows PowerShell: .venv\Scripts\activate
+# Linux / macOS:      source .venv/bin/activate
+
 pip install -e ./shared -r ./agent/requirements.txt
 ```
 
@@ -183,27 +266,7 @@ python agent/run.py \
 
 ---
 
-### 环境变量说明
-
-可在 `server/.env` 或 Docker 环境变量中配置以下参数（均以 `MONKEYHUB_` 为前缀）：
-
-| 变量名 | 默认值 | 说明 |
-| --- | --- | --- |
-| `MONKEYHUB_HOST` | `0.0.0.0` | Server 监听地址 |
-| `MONKEYHUB_PORT` | `8000` | Server 监听端口 |
-| `MONKEYHUB_DATABASE_URL` | `sqlite+aiosqlite:///./storage/monkeyhub.db` | 数据库连接串 |
-| `MONKEYHUB_STORAGE_DIR` | `./storage` | 上传文件、引擎包与报告存储目录 |
-| `MONKEYHUB_JWT_SECRET` | `change-me-in-production-monkeyhub-secret-key` | 登录 JWT 签名密钥（生产必改） |
-| `MONKEYHUB_ADMIN_USERNAME` | `admin` | 管理员用户名 |
-| `MONKEYHUB_ADMIN_PASSWORD` | `admin123` | 管理员密码（生产必改） |
-| `MONKEYHUB_AGENT_TOKEN` | `monkeyhub-agent-token-change-me` | Agent 接入与文件下载认证 Token（生产必改） |
-| `MONKEYHUB_PUBLIC_BASE_URL` | `http://localhost:8000` | 邮件告警等场景拼接报告跳转链接的基础地址 |
-| `MONKEYHUB_DEFAULT_TIMEZONE` | `Asia/Shanghai` | Cron 定时任务默认时区 |
-| `MONKEYHUB_SMTP_*` | 空 | 可选初始 SMTP 邮件服务器配置（也可登录 Web 后在页面配置） |
-
----
-
-## 二、 使用教程
+## 使用教程
 
 ### 1. 检查节点与设备在线状态
 1. 登录 Web 控制台后，进入左侧菜单 **「设备与节点池」**。
@@ -247,7 +310,54 @@ python agent/run.py \
 
 ---
 
-## 三、 自动化测试
+## 目录结构
+
+```text
+monkey-hub/
+├── server/               # FastAPI 中心服务端（REST API、WebSocket 网关、调度与告警）
+│   ├── app/
+│   ├── .env.example      # 服务端环境变量示例
+│   ├── Dockerfile
+│   ├── requirements.txt
+│   └── run.py            # 服务端启动入口（支持 --with-local-agent）
+├── agent/                # 宿主机 ADB Agent（设备监听、引擎执行、scrcpy 推流、性能采集）
+│   ├── app/
+│   ├── assets/
+│   │   ├── fastbot/      # 内置 Fastbot_Android 依赖与 Android 15+ 兼容垫片
+│   │   └── scrcpy/       # 内置官方 scrcpy-server
+│   ├── requirements.txt
+│   └── run.py            # Agent 启动入口
+├── shared/               # Server 与 Agent 共享的 Pydantic 协议与配置模型
+├── web/                  # Vue 3 + Vite + TypeScript + Element Plus + ECharts 前端
+├── deploy/               # Nginx 生产反向代理配置
+├── docs/images/          # README 界面预览截图
+├── tests/                # pytest 单元与端到端集成测试
+└── docker-compose.yml    # Docker Compose 一键部署编排
+```
+
+## 环境变量说明
+
+可在 `server/.env`（本地源码部署）或根目录 `.env` / 容器环境变量（Docker Compose 部署）中配置以下参数，均以 `MONKEYHUB_` 为前缀：
+
+| 变量名 | 默认值 | 说明 |
+| --- | --- | --- |
+| `MONKEYHUB_DATABASE_URL` | `sqlite+aiosqlite:///./storage/monkeyhub.db` | 数据库连接串 |
+| `MONKEYHUB_STORAGE_DIR` | `./storage`（Docker 中为 `/app/server/storage`） | 上传文件、引擎包与报告存储目录 |
+| `MONKEYHUB_JWT_SECRET` | `change-me-in-production-monkeyhub-secret-key` | 登录 JWT 签名密钥（**生产必改**） |
+| `MONKEYHUB_JWT_EXPIRE_MINUTES` | `1440` | 登录 JWT 有效期（分钟，默认 24 小时） |
+| `MONKEYHUB_ADMIN_USERNAME` | `admin` | 管理员用户名 |
+| `MONKEYHUB_ADMIN_PASSWORD` | `admin123` | 管理员密码（**生产必改**） |
+| `MONKEYHUB_AGENT_TOKEN` | `monkeyhub-agent-token-change-me` | Agent 接入与文件下载认证 Token（**生产必改**） |
+| `MONKEYHUB_PUBLIC_BASE_URL` | `http://localhost:8000`（Docker 默认 `http://localhost:8080`） | 邮件告警等场景拼接报告跳转链接的基础地址 |
+| `MONKEYHUB_DEFAULT_TIMEZONE` | `Asia/Shanghai` | Cron 定时任务默认时区 |
+| `MONKEYHUB_SMTP_*` | 空 | 可选初始 SMTP 邮件服务器配置（也可登录 Web 后在页面配置，详见 `server/.env.example`） |
+
+> [!NOTE]
+> 使用 `python server/run.py` 启动时，监听地址与端口通过命令行参数 `--host` 和 `--port` 指定（默认 `0.0.0.0:8000`）。
+
+---
+
+## 自动化测试
 
 项目包含覆盖配置校验、Fastbot 引擎、性能采集、APK 解析、定时调度、邮件告警、报告导出与 `scrcpy` 实时投屏中继的完整测试套件：
 
@@ -261,7 +371,7 @@ python agent/run.py \
 
 ---
 
-## 四、 常见问题排查
+## 常见问题排查
 
 1. **Web 端提示「设备所属宿主机 Agent 不在线」**
    - 确认本地已运行 `python server/run.py --with-local-agent` 或独立启动了 `python agent/run.py`，且 `--token` 与服务端一致。
@@ -271,3 +381,19 @@ python agent/run.py \
    - Agent 已对回环地址（`127.0.0.1` / `localhost` / `::1`）自动禁用 WebSocket 代理；若连接局域网其它服务器 IP 且本机开启了全局代理，请为该网段配置代理绕过。
 4. **`scrcpy` 实时画面自动进入「screencap 降级模式」**
    - 若设备编码器受限或暂不支持 `scrcpy-server`，平台会自动降级为 `adb exec-out screencap -p` 轮询预览以保证画面可见；可通过重启设备或尝试切换为 `480p` / `10 fps` 后重连恢复 H.264 串流。
+5. **Docker 部署下上传大体积 APK（> 200MB）返回 `413 Request Entity Too Large`**
+   - 修改 [`deploy/nginx.conf`](deploy/nginx.conf) 中的 `client_max_body_size`（例如调整为 `500M`），然后重新执行 `docker compose up -d --build web`。
+
+---
+
+## 致谢与第三方声明
+
+MonkeyHub 离不开以下优秀开源项目与社区组件的支持：
+
+- **[Genymobile/scrcpy](https://github.com/Genymobile/scrcpy)**（Apache-2.0 License）：本项目在 `agent/assets/scrcpy/` 中内置官方 `scrcpy-server`（v5.0.1）用于按需 H.264 实时画面推流。
+- **[bytedance/Fastbot_Android](https://github.com/bytedance/Fastbot_Android)**（Fastbot Revised License）：本项目在 `agent/assets/fastbot/` 中集成 Fastbot_Android 运行依赖用于智能遍历压测；相关组件的版权与使用条款归字节跳动及上游仓库所有。
+- **[FastAPI](https://fastapi.tiangolo.com/)** · **[Vue 3](https://vuejs.org/)** · **[Element Plus](https://element-plus.org/)** · **[Apache ECharts](https://echarts.apache.org/)** · **[jmuxer](https://github.com/samirkumardas/jmuxer)** · **[APScheduler](https://apscheduler.readthedocs.io/)**
+
+## 参与贡献
+
+欢迎通过 [Issues](https://github.com/xlm96/monkey-hub/issues) 反馈 Bug 或提出功能建议，也欢迎直接提交 Pull Request 一起完善 MonkeyHub！
