@@ -45,6 +45,10 @@
           <el-icon><Bell /></el-icon>
           <span>邮件告警</span>
         </el-menu-item>
+        <el-menu-item v-if="auth.isAdmin" index="/permissions">
+          <el-icon><UserFilled /></el-icon>
+          <span>权限审批</span>
+        </el-menu-item>
       </el-menu>
     </el-aside>
 
@@ -54,6 +58,9 @@
         <div class="topbar-right">
           <el-tag type="success" effect="plain" size="small">Phase 3 · Fastbot & Observability</el-tag>
           <span class="user-label">{{ auth.username || "admin" }}</span>
+          <el-tag :type="auth.isAdmin ? 'danger' : 'info'" effect="plain" size="small">
+            {{ auth.isAdmin ? "管理员" : "普通用户" }}
+          </el-tag>
           <el-button size="small" plain @click="handleLogout">退出</el-button>
         </div>
       </el-header>

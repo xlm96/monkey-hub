@@ -14,7 +14,6 @@ from shared.protocol.config_schema import MonkeyConfig
 from shared.protocol.enums import EngineType, StopMode
 
 from ..config import settings
-from ..services.auth import hash_password
 from .models import AlertConfig, Base, ParamTemplate, User
 
 
@@ -78,6 +77,8 @@ async def init_db(
     target_engine: AsyncEngine | None = None,
     session_factory: async_sessionmaker[AsyncSession] | None = None,
 ) -> None:
+    from ..services.auth import hash_password
+
     eng = target_engine or engine
     factory = session_factory or AsyncSessionLocal
 

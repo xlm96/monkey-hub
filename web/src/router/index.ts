@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from "vue-router";
 import { TOKEN_KEY } from "@/api/http";
+import { useAuthStore } from "@/stores/auth";
 
 const router = createRouter({
   history: createWebHistory(),
@@ -69,17 +70,36 @@ const router = createRouter({
           component: () => import("@/views/AlertsView.vue"),
           meta: { title: "邮件告警设置" },
         },
+        {
+          path: "permissions",
+          name: "permissions",
+          component: () => import("@/views/PermissionApprovalView.vue"),
+          meta: { title: "权限审批", requiresAdmin: true },
+        },
       ],
     },
   ],
 });
 
-router.beforeEach((to) => {
+router.beforeEach(async (to) => {
   const token = localStorage.getItem(TOKEN_KEY);
   if (!to.meta.public && !token) {
     return { name: "login" };
   }
   if (to.name === "login" && token) {
+    return { name: "dashboard" };
+  }
+
+  const auth = useAuthStore();
+  if (token && !auth.profileLoaded) {
+    try {
+      await auth.fetchMe();
+    } catch {
+      auth.logout();
+      return { name: "login" };
+    }
+  }
+  if (to.meta.requiresAdmin && !auth.isAdmin) {
     return { name: "dashboard" };
   }
   return true;

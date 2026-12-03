@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from .api import agents, alerts, apks, auth, dashboard, devices, engines, files, schedules, tasks, templates
+from .api import agents, alerts, apks, auth, dashboard, devices, engines, files, schedules, tasks, templates, users
 from .config import settings
 from .db import session as db_session
 from .services.scheduler_service import scheduler_service
@@ -41,6 +41,7 @@ def create_app() -> FastAPI:
     )
 
     app.include_router(auth.router)
+    app.include_router(users.router)
     app.include_router(dashboard.router)
     app.include_router(agents.router)
     app.include_router(devices.router)
