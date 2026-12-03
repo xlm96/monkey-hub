@@ -6,6 +6,9 @@
         <p class="page-subtitle">支持多台 Windows / Mac / Linux 宿主机通过 Agent 反向接入云端平台</p>
       </div>
       <div style="display: flex; gap: 10px">
+        <el-button type="success" :loading="connectingLocal" @click="connectLocalMachine">
+          一键连接本机
+        </el-button>
         <el-button @click="scrcpyDialog = true">投屏组件</el-button>
         <el-button @click="openConnectModal">接入远程宿主机 Agent</el-button>
         <el-button type="primary" plain @click="loadAll" :loading="loading">刷新列表</el-button>
@@ -84,17 +87,35 @@
       </el-table>
     </el-card>
 
-    <el-dialog v-model="connectDialog" title="接入远程宿主机 Agent" width="660px">
-      <p style="margin-top: 0; color: var(--text-muted)">
-        在插有安卓测试机的电脑（无需公网 IP）上安装 Python 依赖后，执行以下命令即可将该电脑接入本平台：
-      </p>
-      <div class="cmd-preview-box" style="margin-bottom: 12px">{{ connectInfo.command_example }}</div>
+    <el-dialog v-model="connectDialog" title="接入远程宿主机 Agent" width="680px">
+      <div class="connect-section">
+        <div class="connect-section-title">方式一：网页一键连接（推荐，按需连接、不后台常驻）</div>
+        <p class="connect-hint">
+          每台电脑<strong>仅需首次</strong>执行一次以下命令注册 <code>monkeyhub://</code> 协议（无需管理员权限，不会后台常驻）。之后每次稳定性压测前，直接点击页面右上角「一键连接本机」即可唤起连接，测完关闭弹出窗口即断开：
+        </p>
+        <div class="cmd-row">
+          <div class="cmd-preview-box" style="flex: 1; margin-bottom: 0">{{ connectInfo.protocol_install_command }}</div>
+          <el-button @click="copyText(connectInfo.protocol_install_command, '协议注册命令')">复制注册命令</el-button>
+        </div>
+      </div>
+
+      <el-divider />
+
+      <div class="connect-section">
+        <div class="connect-section-title">方式二：手动命令行启动</div>
+        <p class="connect-hint">
+          也可直接在插有安卓测试机的电脑终端中手动执行以下命令接入本平台：
+        </p>
+        <div class="cmd-preview-box" style="margin-bottom: 12px">{{ connectInfo.command_example }}</div>
+      </div>
+
       <el-descriptions :column="1" border size="small">
         <el-descriptions-item label="WebSocket 地址"><span class="mono">{{ connectInfo.ws_url }}</span></el-descriptions-item>
         <el-descriptions-item label="Agent Token"><span class="mono">{{ connectInfo.agent_token }}</span></el-descriptions-item>
       </el-descriptions>
       <template #footer>
-        <el-button type="primary" @click="copyCommand">复制启动命令</el-button>
+        <el-button @click="copyText(connectInfo.command_example, '启动命令')">复制手动启动命令</el-button>
+        <el-button type="success" :loading="connectingLocal" @click="connectLocalMachine">一键连接本机</el-button>
       </template>
     </el-dialog>
 
@@ -116,7 +137,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from "vue";
+import { computed, onMounted, onUnmounted, reactive, ref } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { http } from "@/api/http";
 import ScrcpyBundleDialog from "@/components/ScrcpyBundleDialog.vue";
@@ -128,7 +149,15 @@ const agents = ref<any[]>([]);
 const devices = ref<any[]>([]);
 
 const connectDialog = ref(false);
-const connectInfo = reactive({ ws_url: "", agent_token: "", command_example: "" });
+const connectingLocal = ref(false);
+let connectPollTimer: number | null = null;
+const connectInfo = reactive({
+  ws_url: "",
+  agent_token: "",
+  command_example: "",
+  protocol_uri: "",
+  protocol_install_command: "python agent/run.py --install-protocol",
+});
 
 const pkgDialog = ref(false);
 const pkgSerial = ref("");
@@ -162,16 +191,87 @@ async function loadAll() {
   }
 }
 
-async function openConnectModal() {
+async function fetchConnectInfo() {
   const { data } = await http.get("/agents/connect-info");
   Object.assign(connectInfo, data);
+  return data;
+}
+
+async function openConnectModal() {
+  await fetchConnectInfo();
   connectDialog.value = true;
 }
 
-async function copyCommand() {
-  const text = connectInfo.command_example;
+function stopConnectPolling() {
+  if (connectPollTimer !== null) {
+    window.clearInterval(connectPollTimer);
+    connectPollTimer = null;
+  }
+  connectingLocal.value = false;
+}
+
+function triggerProtocolUri(uri: string) {
+  const link = document.createElement("a");
+  link.href = uri;
+  link.style.display = "none";
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+}
+
+async function connectLocalMachine() {
+  stopConnectPolling();
+  connectingLocal.value = true;
+  try {
+    const data = await fetchConnectInfo();
+    const uri = data.protocol_uri;
+    if (!uri) {
+      ElMessage.error("服务端未返回协议连接地址");
+      connectingLocal.value = false;
+      return;
+    }
+
+    const prevOnlineIds = new Set(
+      agents.value.filter((a) => a.status === "ONLINE").map((a) => a.id)
+    );
+
+    triggerProtocolUri(uri);
+    ElMessage.info({
+      message:
+        "正在唤起本机 MonkeyHub Agent，请在浏览器弹窗中允许打开。若首次使用无响应，请点击「接入远程宿主机 Agent」先完成一次性协议注册。",
+      duration: 6000,
+    });
+
+    let attempts = 0;
+    connectPollTimer = window.setInterval(async () => {
+      attempts += 1;
+      try {
+        await loadAll();
+        const hasNewOnline = agents.value.some(
+          (a) => a.status === "ONLINE" && !prevOnlineIds.has(a.id)
+        );
+        if (hasNewOnline) {
+          ElMessage.success("本机宿主机节点已上线！");
+          connectDialog.value = false;
+          stopConnectPolling();
+          return;
+        }
+      } catch {
+        // Ignore transient poll errors
+      }
+      if (attempts >= 6) {
+        stopConnectPolling();
+      }
+    }, 2500);
+  } catch (err: any) {
+    ElMessage.error(err?.response?.data?.detail || "获取本机连接信息失败");
+    connectingLocal.value = false;
+  }
+}
+
+async function copyText(text: string, label = "内容") {
   if (!text) {
-    ElMessage.warning("暂无可复制的启动命令");
+    ElMessage.warning(`暂无可复制的${label}`);
     return;
   }
 
@@ -206,9 +306,9 @@ async function copyCommand() {
   }
 
   if (copied) {
-    ElMessage.success("复制成功");
+    ElMessage.success(`${label}已复制`);
   } else {
-    ElMessage.error("复制失败，请手动选中命令复制");
+    ElMessage.error(`复制${label}失败，请手动选中复制`);
   }
 }
 
@@ -242,6 +342,7 @@ async function viewPackages(row: any) {
 }
 
 onMounted(loadAll);
+onUnmounted(stopConnectPolling);
 </script>
 
 <style scoped>
@@ -249,5 +350,24 @@ onMounted(loadAll);
   padding: 6px 10px;
   border-bottom: 1px solid var(--border-subtle);
   font-size: 13px;
+}
+
+.connect-section-title {
+  font-weight: 600;
+  font-size: 14px;
+  margin-bottom: 6px;
+}
+
+.connect-hint {
+  margin: 0 0 10px;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.cmd-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
 }
 </style>

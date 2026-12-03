@@ -1,4 +1,4 @@
-from urllib.parse import urlparse
+from urllib.parse import urlencode, urlparse
 
 from fastapi import APIRouter, Depends, Request
 from sqlalchemy import select
@@ -55,8 +55,11 @@ async def agent_connect_info(
             host = f"{host}:{pub.port}"
 
     ws_url = f"{scheme}://{host}/ws/agent"
+    protocol_uri = f"monkeyhub://connect?{urlencode({'server': ws_url, 'token': settings.agent_token})}"
     return {
         "ws_url": ws_url,
         "agent_token": settings.agent_token,
         "command_example": f'python agent/run.py --server "{ws_url}" --token "{settings.agent_token}" --name "office-pc-01"',
+        "protocol_uri": protocol_uri,
+        "protocol_install_command": "python agent/run.py --install-protocol",
     }
