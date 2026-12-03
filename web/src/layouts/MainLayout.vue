@@ -56,7 +56,6 @@
       <el-header class="topbar">
         <div class="topbar-title">{{ route.meta.title || "MonkeyHub" }}</div>
         <div class="topbar-right">
-          <el-tag type="success" effect="plain" size="small">Phase 3 · Fastbot & Observability</el-tag>
           <span class="user-label">{{ auth.username || "admin" }}</span>
           <el-tag :type="auth.isAdmin ? 'danger' : 'info'" effect="plain" size="small">
             {{ auth.isAdmin ? "管理员" : "普通用户" }}
