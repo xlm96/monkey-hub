@@ -38,15 +38,11 @@ MonkeyHub 面向移动 QA 与测试开发团队。插有测试机的电脑只需
 
 ## 界面预览
 
-| 集群调度台（日间模式 · 暖骨白） | 集群调度台（夜间模式 · 靛青黑） |
+| 集群调度台 | 设备与节点池 |
 | :---: | :---: |
-| ![集群调度台-日间](docs/images/dashboard-light.png) | ![集群调度台-夜间](docs/images/dashboard-dark.png) |
+| ![集群调度台](docs/images/dashboard-light.png) | ![设备与节点池](docs/images/devices-pool.png) |
 
-| 登录页（双栏拓扑布局） | 设备与节点池（表格 / 节点双视图） |
-| :---: | :---: |
-| ![登录页](docs/images/login.png) | ![设备与节点池](docs/images/devices-pool.png) |
-
-| 新建多机压测任务 | 稳定性压测报告（夜间模式 · ECharts 异常联动） |
+| 新建多机压测任务 | 稳定性压测报告 |
 | :---: | :---: |
 | ![新建多机压测任务](docs/images/task-create.png) | ![稳定性压测报告](docs/images/task-report.png) |
 
