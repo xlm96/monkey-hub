@@ -33,6 +33,7 @@ MonkeyHub 面向移动 QA 与测试开发团队。插有测试机的电脑只需
   - **`fastbot` (`Fastbot_Android`)**：支持 `reuseq` / `monkeyq`、Activity 与控件黑白名单、`max.xpath.actions` / `max.config`；内置依赖包与 Android 15+ 兼容补丁（`fastbot-compat.jar`），并支持 Web 端上传分发。
 - **按需 `scrcpy` 实时投屏**：内置 `scrcpy-server`（v5.0.1），打开「实时画面」时才拉起 H.264 串流（支持 WebCodecs、`jmuxer` MSE 与 `screencap` 自动降级），多端共享单路流，关闭即释放。
 - **全链路可观测**：实时日志按需推送；伴随 `logcat` 自动捕获 Java Crash / ANR / Native Crash 并指纹去重与截图；采集 CPU、PSS 内存、Heap 与温电量曲线；任务 `FAILED` 时支持查看退出摘要与下载完整日志。
+- **轨道调度台与日夜双主题**：支持右上角单图标一键切换 **日间（暖骨白）/ 夜间（靛青黑）** 双模式（含 ECharts 性能曲线实时联动重绘）；总览页内置 **「宿主—真机拓扑调度带」** 与 **「即时排障面板」**，点击节点即可联动查看运行态、堆栈与拉起 `scrcpy` 投屏；字体与图标全部本地自托管（零外网 CDN），适配纯局域网离线部署。
 - **自动化闭环**：支持多账号注册与权限分组审批、APK 上传按 MD5 缓存自动安装、Cron 定时回归、SMTP 邮件告警及 HTML / ZIP / JSON 报告导出。
 
 ## 界面预览
@@ -179,8 +180,9 @@ npm run dev
 ## 使用教程
 
 ### 1. 节点与设备检查
-1. 登录后进入 **「设备与节点池」**，确认宿主机节点为 `ONLINE`、手机为 `IDLE`（若显示 `UNAUTHORIZED`，在手机端确认「允许 USB 调试」）。
-2. 支持维护设备标签及查看设备 **「已装应用」** 包名；普通用户可直接在登录页注册，管理员可在 **「权限审批」** 中调整用户分组。
+1. 登录后默认进入 **「平台总览（集群调度台）」**，可在顶部的 **「宿主—真机拓扑调度带」** 中直接点击任意宿主机或真机节点，联动右侧 **「即时排障面板」** 查看性能快照、Crash 指纹堆栈或一键打开 `scrcpy` 实时画面；右上角支持单图标随时切换 **日间 / 夜间模式**。
+2. 进入 **「设备与节点池」**（支持表格 / 节点机架双视图切换），确认宿主机节点为 `ONLINE`、手机为 `IDLE`（若显示 `UNAUTHORIZED`，在手机端确认「允许 USB 调试」）。
+3. 支持维护设备标签及查看设备 **「已装应用」** 包名；普通用户可直接在登录页注册，管理员可在 **「权限审批」** 中调整用户分组。
 
 ### 2. 实时画面预览（`scrcpy` 投屏）
 1. 在 **「设备与节点池」** 或 **「任务详情」** 点击 **「实时画面」**，右侧抽屉自动开启 H.264 串流。
@@ -219,9 +221,11 @@ monkey-hub/
 ├── server/     # FastAPI 中心服务端（API、WS 网关、调度与告警）
 ├── agent/      # 宿主机 ADB Agent（协议唤起、引擎执行、scrcpy、性能采集）
 ├── shared/     # Server 与 Agent 共享协议模型
-├── web/        # Vue 3 + TypeScript + Element Plus 前端
+├── web/        # Vue 3 + TypeScript + Element Plus 前端（日夜双主题设计系统与离线自托管字体）
 ├── deploy/     # Nginx 反向代理配置（默认上传上限 200M）
-└── tests/      # pytest 测试套件（.venv\Scripts\pytest.exe -q）
+├── tests/      # pytest 测试套件（.venv\Scripts\pytest.exe -q）
+├── PRODUCT.md  # 产品场景与离线内网等核心约束定义
+└── DESIGN.md   # 轨道调度台双主题 Design Tokens 与动效规范
 ```
 
 ## 常见问题排查
@@ -241,4 +245,4 @@ monkey-hub/
 
 - [Genymobile/scrcpy](https://github.com/Genymobile/scrcpy)（Apache-2.0）：内置 `scrcpy-server` 用于按需 H.264 实时画面推流
 - [bytedance/Fastbot_Android](https://github.com/bytedance/Fastbot_Android)（Fastbot Revised License）：内置 Fastbot_Android 运行依赖用于智能遍历压测
-- [FastAPI](https://fastapi.tiangolo.com/) · [Vue 3](https://vuejs.org/) · [Element Plus](https://element-plus.org/) · [Apache ECharts](https://echarts.apache.org/) · [jmuxer](https://github.com/samirkumardas/jmuxer) · [APScheduler](https://apscheduler.readthedocs.io/)
+- [FastAPI](https://fastapi.tiangolo.com/) · [Vue 3](https://vuejs.org/) · [Element Plus](https://element-plus.org/) · [Apache ECharts](https://echarts.apache.org/) · [jmuxer](https://github.com/samirkumardas/jmuxer) · [APScheduler](https://apscheduler.readthedocs.io/) · [AutoAnimate](https://auto-animate.formkit.com/) · [NumberFlow](https://number-flow.barvian.me/) · [Fontsource](https://fontsource.org/)

@@ -27,3 +27,10 @@ server/storage/
 *.db
 *.db-shm
 *.db-wal
+
+# Impeccable runtime & local cache (keep PRODUCT.md, DESIGN.md, .impeccable/config.json)
+.impeccable/hook.cache.json
+.impeccable/config.local.json
+.impeccable/mocks/
+.impeccable/review/
+.impeccable/questions/
