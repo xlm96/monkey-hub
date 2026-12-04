@@ -1,22 +1,21 @@
 <template>
-  <div>
-    <div class="page-header">
-      <div>
-        <h2 class="page-title">压测任务列表</h2>
-        <p class="page-subtitle">查看所有历史与运行中的多机压测批次，支持按时间、设备 SN、包名与异常情况筛选</p>
-      </div>
-      <div style="display: flex; gap: 10px">
-        <el-button @click="load" :loading="loading">刷新</el-button>
-        <el-button type="primary" @click="$router.push('/tasks/create')">新建压测任务</el-button>
-      </div>
-    </div>
+  <div class="mh-tasks">
+    <PageIntro
+      description="查看所有历史与运行中的多机压测批次，支持按时间、设备 SN、包名与异常情况筛选；运行中的批次每 5 秒自动同步。"
+    >
+      <button type="button" class="mh-btn" :disabled="loading" @click="load">
+        {{ loading ? "同步中…" : "刷新" }}
+      </button>
+      <button type="button" class="mh-btn is-primary" @click="$router.push('/tasks/create')">
+        新建压测任务
+      </button>
+    </PageIntro>
 
-    <el-card shadow="never" style="margin-bottom: 16px">
-      <div class="filter-bar">
-        <div class="time-picker-wrap">
+    <section class="mh-panel mh-filter-panel">
+      <div class="mh-filter-bar">
+        <div class="mh-time-wrap">
           <el-date-picker
             v-model="filters.timeRange"
-            class="time-range-picker"
             type="datetimerange"
             format="MM-DD HH:mm"
             range-separator="至"
@@ -31,134 +30,139 @@
           v-model="filters.deviceSerial"
           placeholder="按设备 SN 筛选"
           clearable
-          style="width: 190px"
+          class="mh-filter-sn"
           @keyup.enter="load"
           @clear="load"
         />
         <el-input
           v-model="filters.packageName"
-          placeholder="按应用包名筛选（支持模糊搜索）"
+          placeholder="按应用包名筛选（模糊）"
           clearable
-          style="width: 220px"
+          class="mh-filter-pkg"
           @keyup.enter="load"
           @clear="load"
         />
-        <el-select
-          v-model="filters.hasIssue"
-          placeholder="有无异常"
-          style="width: 150px"
-          @change="load"
-        >
+        <el-select v-model="filters.hasIssue" class="mh-filter-issue" @change="load">
           <el-option label="全部任务" value="all" />
           <el-option label="有异常" value="true" />
           <el-option label="无异常" value="false" />
         </el-select>
-        <el-button type="primary" @click="load" :loading="loading">查询</el-button>
-        <el-button @click="resetFilters">重置</el-button>
+        <button type="button" class="mh-btn" :disabled="loading" @click="load">查询</button>
+        <button type="button" class="mh-btn is-ghost" @click="resetFilters">重置</button>
       </div>
-    </el-card>
+    </section>
 
-    <el-card shadow="never">
+    <section class="mh-panel">
+      <div class="mh-panel-head">
+        <span>压测任务 · RUNS ({{ tasks.length }})</span>
+        <span class="mh-head-meta mono">
+          {{ runningCount }} RUNNING · {{ issueTaskCount }} WITH ISSUES
+        </span>
+      </div>
+
       <el-table :data="tasks" v-loading="loading">
-        <el-table-column prop="name" label="任务名称" min-width="180" show-overflow-tooltip>
+        <el-table-column label="任务名称" min-width="180" show-overflow-tooltip>
           <template #default="{ row }">
-            <div style="display: flex; align-items: center; gap: 6px">
-              <el-tag v-if="row.trigger_type === 'cron'" size="small" type="info" effect="plain">定时</el-tag>
-              <span>{{ row.name }}</span>
+            <div class="mh-task-cell">
+              <span v-if="row.trigger_type === 'cron'" class="mh-chip mono">CRON</span>
+              <span class="mh-cell-strong">{{ row.name }}</span>
+            </div>
+            <div class="mh-cell-sub mono">{{ shortId(row.id) }} · {{ row.engine_type }}</div>
+          </template>
+        </el-table-column>
+        <el-table-column label="创建时间" width="156">
+          <template #default="{ row }">
+            <span class="mono mh-cell-sub">{{ new Date(row.created_at).toLocaleString() }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="压测时长" width="104">
+          <template #default="{ row }">
+            <span class="mono mh-dur">{{ formatDuration(row.duration_sec) }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="包名" min-width="150" show-overflow-tooltip>
+          <template #default="{ row }">
+            <span class="mono mh-cell-sub">{{ row.package_name || "整机" }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="设备序列号 (SN)" min-width="175">
+          <template #default="{ row }">
+            <span v-if="row.device_serials && row.device_serials.length" class="mh-chip-list">
+              <span
+                v-for="sn in row.device_serials.slice(0, 2)"
+                :key="sn"
+                class="mh-chip mono"
+                :title="sn"
+              >
+                {{ sn }}
+              </span>
+              <el-tooltip
+                v-if="row.device_serials.length > 2"
+                :content="row.device_serials.join(', ')"
+                placement="top"
+              >
+                <span class="mh-chip mono">+{{ row.device_serials.length - 2 }}</span>
+              </el-tooltip>
+            </span>
+            <span v-else class="mh-muted">—</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="device_count" label="设备" width="64" align="center">
+          <template #default="{ row }"><span class="mono">{{ row.device_count }}</span></template>
+        </el-table-column>
+        <el-table-column label="状态 / 异常" width="200">
+          <template #default="{ row }">
+            <div class="mh-status-stack">
+              <el-tooltip v-if="row.error_summary" :content="row.error_summary" placement="top">
+                <span class="mh-stamp-wrap" @click="openFailureDialog(row)">
+                  <StatusStamp :status="row.status" />
+                </span>
+              </el-tooltip>
+              <StatusStamp v-else :status="row.status" />
+              <span v-if="row.total_crash > 0" class="mh-stamp is-crit">CRASH {{ row.total_crash }}</span>
+              <span v-if="row.total_anr > 0" class="mh-stamp is-warn">ANR {{ row.total_anr }}</span>
+              <span v-if="row.total_native_crash > 0" class="mh-stamp is-crit">
+                NATIVE {{ row.total_native_crash }}
+              </span>
             </div>
           </template>
         </el-table-column>
-        <el-table-column prop="created_at" label="创建时间" min-width="160" show-overflow-tooltip>
-          <template #default="{ row }">{{ new Date(row.created_at).toLocaleString() }}</template>
-        </el-table-column>
-        <el-table-column label="压测时长" min-width="160">
+        <el-table-column label="操作" width="206" fixed="right">
           <template #default="{ row }">
-            <span class="mono">{{ formatDuration(row.duration_sec) }}</span>
+            <span class="mh-row-actions">
+              <button type="button" class="mh-btn is-sm is-ghost" @click="$router.push(`/tasks/${row.id}`)">
+                监控
+              </button>
+              <button type="button" class="mh-btn is-sm is-ghost" @click="$router.push(`/tasks/${row.id}/report`)">
+                报告
+              </button>
+              <button
+                v-if="hasFailure(row)"
+                type="button"
+                class="mh-btn is-sm is-ghost mh-danger-text"
+                @click="openFailureDialog(row)"
+              >
+                失败原因
+              </button>
+              <button
+                v-if="row.status === 'RUNNING'"
+                type="button"
+                class="mh-btn is-sm is-ghost mh-danger-text"
+                @click="stopTask(row.id)"
+              >
+                停止
+              </button>
+            </span>
           </template>
         </el-table-column>
-        <el-table-column prop="package_name" label="包名" min-width="160" show-overflow-tooltip>
-          <template #default="{ row }"><span class="mono">{{ row.package_name || "整机" }}</span></template>
-        </el-table-column>
-        <el-table-column label="设备序列号 (SN)" min-width="160">
-          <template #default="{ row }">
-            <template v-if="row.device_serials && row.device_serials.length > 0">
-              <div class="sn-list">
-                <el-tag
-                  v-for="sn in row.device_serials.slice(0, 2)"
-                  :key="sn"
-                  size="small"
-                  effect="plain"
-                  class="mono"
-                >
-                  {{ sn }}
-                </el-tag>
-                <el-tooltip
-                  v-if="row.device_serials.length > 2"
-                  :content="row.device_serials.join(', ')"
-                  placement="top"
-                >
-                  <el-tag size="small" type="info" effect="plain">
-                    +{{ row.device_serials.length - 2 }}
-                  </el-tag>
-                </el-tooltip>
-              </div>
-            </template>
-            <span v-else style="color: var(--text-muted)">-</span>
-          </template>
-        </el-table-column>
-        <el-table-column prop="device_count" label="设备数" width="75" align="center" />
-        <el-table-column label="异常统计" width="165">
-          <template #default="{ row }">
-            <template v-if="row.total_crash + row.total_anr + (row.total_native_crash || 0) === 0">
-              <el-tag type="success" size="small" effect="plain">无异常</el-tag>
-            </template>
-            <template v-else>
-              <el-tag v-if="row.total_crash > 0" type="danger" size="small" effect="plain" style="margin-right: 4px">
-                Crash {{ row.total_crash }}
-              </el-tag>
-              <el-tag v-if="row.total_anr > 0" type="warning" size="small" effect="plain" style="margin-right: 4px">
-                ANR {{ row.total_anr }}
-              </el-tag>
-              <el-tag v-if="row.total_native_crash > 0" type="danger" size="small" effect="dark">
-                Native {{ row.total_native_crash }}
-              </el-tag>
-            </template>
-          </template>
-        </el-table-column>
-        <el-table-column prop="status" label="状态" width="115">
-          <template #default="{ row }">
-            <el-tooltip v-if="row.error_summary" :content="row.error_summary" placement="top">
-              <el-tag :type="statusTagType(row.status)" size="small" style="cursor: pointer" @click="openFailureDialog(row)">
-                {{ row.status }}
-              </el-tag>
-            </el-tooltip>
-            <el-tag v-else :type="statusTagType(row.status)" size="small">{{ row.status }}</el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column label="操作" width="215" fixed="right">
-          <template #default="{ row }">
-            <el-button link type="primary" @click="$router.push(`/tasks/${row.id}`)">监控</el-button>
-            <el-button link type="success" @click="$router.push(`/tasks/${row.id}/report`)">报告</el-button>
-            <el-button
-              v-if="row.status === 'FAILED' || row.status === 'PARTIAL_FAILED' || (row.failure_reasons && row.failure_reasons.length > 0)"
-              link
-              type="danger"
-              @click="openFailureDialog(row)"
-            >
-              失败原因
-            </el-button>
-            <el-button
-              v-if="row.status === 'RUNNING'"
-              link
-              type="danger"
-              @click="stopTask(row.id)"
-            >
-              停止
-            </el-button>
-          </template>
-        </el-table-column>
+        <template #empty>
+          <div class="mh-empty">
+            <div><strong>暂无匹配的压测任务</strong></div>
+            <div>调整筛选条件，或新建一次多机压测。</div>
+          </div>
+        </template>
       </el-table>
-    </el-card>
+    </section>
 
     <FailureReasonDialog
       v-model="failureDialogVisible"
@@ -169,11 +173,15 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, onUnmounted, reactive, ref } from "vue";
+import { computed, onMounted, onUnmounted, reactive, ref } from "vue";
 import { ElMessage } from "element-plus";
 import { http } from "@/api/http";
-import FailureReasonDialog, { type FailureReasonItem } from "@/components/FailureReasonDialog.vue";
-import { formatDuration, statusTagType } from "@/types/monkey";
+import PageIntro from "@/components/PageIntro.vue";
+import StatusStamp from "@/components/StatusStamp.vue";
+import FailureReasonDialog, {
+  type FailureReasonItem,
+} from "@/components/FailureReasonDialog.vue";
+import { formatDuration } from "@/types/monkey";
 
 const loading = ref(false);
 const tasks = ref<any[]>([]);
@@ -182,11 +190,13 @@ const failureDialogVisible = ref(false);
 const failureTaskName = ref("");
 const failureReasons = ref<FailureReasonItem[]>([]);
 
-function openFailureDialog(row: any) {
-  failureTaskName.value = row.name || "";
-  failureReasons.value = row.failure_reasons || [];
-  failureDialogVisible.value = true;
-}
+const runningCount = computed(() => tasks.value.filter((t) => t.status === "RUNNING").length);
+const issueTaskCount = computed(
+  () =>
+    tasks.value.filter(
+      (t) => (t.total_crash || 0) + (t.total_anr || 0) + (t.total_native_crash || 0) > 0
+    ).length
+);
 
 const filters = reactive<{
   timeRange: [Date, Date] | null;
@@ -235,6 +245,24 @@ const timeShortcuts = [
   },
 ];
 
+function shortId(id: string) {
+  return (id || "").slice(0, 8);
+}
+
+function hasFailure(row: any) {
+  return (
+    row.status === "FAILED" ||
+    row.status === "PARTIAL_FAILED" ||
+    (row.failure_reasons && row.failure_reasons.length > 0)
+  );
+}
+
+function openFailureDialog(row: any) {
+  failureTaskName.value = row.name || "";
+  failureReasons.value = row.failure_reasons || [];
+  failureDialogVisible.value = true;
+}
+
 async function load() {
   loading.value = true;
   try {
@@ -274,9 +302,11 @@ async function stopTask(id: string) {
 }
 
 let timer: number | undefined;
+let disposed = false;
 
 onMounted(async () => {
   await load();
+  if (disposed) return;
   timer = window.setInterval(() => {
     if (tasks.value.some((t) => t.status === "RUNNING")) {
       load();
@@ -285,38 +315,121 @@ onMounted(async () => {
 });
 
 onUnmounted(() => {
+  disposed = true;
   if (timer) clearInterval(timer);
 });
 </script>
 
 <style scoped>
-.filter-bar {
+.mh-tasks {
+  min-width: 0;
+}
+
+.mh-filter-panel {
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  background: var(--surface);
+}
+
+.mh-filter-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
 }
-.time-picker-wrap {
-  flex: 0 0 auto;
-}
-.time-picker-wrap :deep(.el-date-editor.el-input__wrapper) {
+
+.mh-time-wrap :deep(.el-date-editor.el-input__wrapper) {
+  width: 240px;
   flex-grow: 0;
-  width: 220px;
-  max-width: 220px;
   padding: 0 8px;
 }
-.time-picker-wrap :deep(.el-range-input) {
+
+.mh-time-wrap :deep(.el-range-input) {
   width: 42%;
-  font-size: 12.5px;
+  font-size: 11.5px;
 }
-.time-picker-wrap :deep(.el-range-separator) {
+
+.mh-time-wrap :deep(.el-range-separator) {
   padding: 0 2px;
   flex: 0 0 auto;
+  font-size: 10.5px;
 }
-.sn-list {
+
+.mh-filter-sn {
+  width: 180px;
+}
+
+.mh-filter-pkg {
+  width: 218px;
+}
+
+.mh-filter-issue {
+  width: 140px;
+}
+
+.mh-task-cell {
   display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.mh-cell-strong {
+  font-weight: 600;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mh-cell-sub {
+  margin-top: 1px;
+  font-size: 9.5px;
+  color: var(--ink-3);
+}
+
+.mh-dur {
+  font-size: 10.5px;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.mh-chip-list {
+  display: inline-flex;
+  align-items: center;
   flex-wrap: wrap;
   gap: 4px;
+}
+
+.mh-status-stack {
+  display: flex;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.mh-stamp-wrap {
+  cursor: pointer;
+}
+
+.mh-row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-wrap: wrap;
+}
+
+.mh-danger-text {
+  color: var(--crit) !important;
+}
+
+@media (max-width: 760px) {
+  .mh-time-wrap :deep(.el-date-editor.el-input__wrapper) {
+    width: 200px;
+  }
+  .mh-filter-sn,
+  .mh-filter-pkg {
+    width: 100%;
+  }
 }
 </style>

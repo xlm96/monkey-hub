@@ -221,25 +221,3 @@ export function formatDuration(sec?: number | null): string {
   return `${s}s`;
 }
 
-export function statusTagType(status: string): "success" | "warning" | "danger" | "info" | "primary" {
-  switch (status) {
-    case "ONLINE":
-    case "IDLE":
-    case "COMPLETED":
-      return "success";
-    case "RUNNING":
-    case "BUSY":
-    case "DISPATCHING":
-    case "PREPARING":
-      return "primary";
-    case "STOPPING":
-    case "STOPPED":
-    case "UNAUTHORIZED":
-    case "PARTIAL_FAILED":
-      return "warning";
-    case "FAILED":
-      return "danger";
-    default:
-      return "info";
-  }
-}

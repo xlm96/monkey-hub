@@ -3,83 +3,99 @@
     :model-value="modelValue"
     :size="drawerSize"
     destroy-on-close
+    class="mh-preview-drawer"
     @update:model-value="$emit('update:modelValue', $event)"
     @open="handleOpen"
     @closed="cleanupAll"
   >
     <template #header>
-      <div class="preview-header">
-        <div>
-          <span class="preview-title">设备实时画面 · {{ deviceLabel || serial }}</span>
-          <span class="mono preview-serial">{{ serial }}</span>
+      <div class="mh-preview-header">
+        <div class="mh-preview-heading">
+          <span class="mh-preview-title">设备实时画面 · {{ deviceLabel || serial }}</span>
+          <span class="mono mh-preview-serial">{{ serial }}</span>
         </div>
-        <el-tag :type="statusTagType" size="small" effect="dark">
+        <span class="mh-stamp is-lg" :class="statusStampClass">
+          <span
+            v-if="streamState === 'streaming'"
+            class="mh-dot is-sm is-ok pulse"
+            aria-hidden="true"
+          />
           {{ statusBadgeText }}
-        </el-tag>
+        </span>
       </div>
     </template>
 
-    <div class="preview-body">
-      <div class="toolbar-row">
-        <div class="quality-controls">
-          <span class="ctrl-label">分辨率</span>
-          <el-select v-model="maxSize" size="small" style="width: 88px" @change="applyQualityConfig">
+    <div class="mh-preview-body">
+      <div class="mh-preview-toolbar">
+        <div class="mh-preview-controls">
+          <span class="mh-preview-label">分辨率</span>
+          <el-select v-model="maxSize" size="small" style="width: 86px" @change="applyQualityConfig">
             <el-option :value="480" label="480p" />
             <el-option :value="720" label="720p" />
             <el-option :value="1080" label="1080p" />
           </el-select>
 
-          <span class="ctrl-label">帧率</span>
-          <el-select v-model="maxFps" size="small" style="width: 82px" @change="applyQualityConfig">
+          <span class="mh-preview-label">帧率</span>
+          <el-select v-model="maxFps" size="small" style="width: 84px" @change="applyQualityConfig">
             <el-option :value="10" label="10 fps" />
             <el-option :value="15" label="15 fps" />
             <el-option :value="30" label="30 fps" />
           </el-select>
 
-          <span class="ctrl-label">码率</span>
-          <el-select v-model="bitRate" size="small" style="width: 82px" @change="applyQualityConfig">
+          <span class="mh-preview-label">码率</span>
+          <el-select v-model="bitRate" size="small" style="width: 92px" @change="applyQualityConfig">
             <el-option :value="1000000" label="1 Mbps" />
             <el-option :value="2000000" label="2 Mbps" />
             <el-option :value="4000000" label="4 Mbps" />
           </el-select>
         </div>
 
-        <div class="action-buttons">
-          <el-button size="small" plain :disabled="!hasRenderedFrame" @click="captureCurrentFrame">
+        <div class="mh-preview-actions">
+          <button
+            type="button"
+            class="mh-btn is-sm"
+            :disabled="!hasRenderedFrame"
+            @click="captureCurrentFrame"
+          >
             截取画面
-          </el-button>
-          <el-button size="small" type="primary" plain @click="reconnect">重连</el-button>
+          </button>
+          <button type="button" class="mh-btn is-sm is-primary" @click="reconnect">重连</button>
         </div>
       </div>
 
-      <div class="stats-bar mono">
-        <span>尺寸: {{ videoWidth > 0 ? `${videoWidth}×${videoHeight}` : "-" }}</span>
-        <span>实时 FPS: {{ liveFps }}</span>
-        <span>码流: {{ liveKbps }} KB/s</span>
+      <div class="mh-preview-stats mono">
+        <span class="mh-preview-stat">
+          <span class="k">尺寸</span>
+          <span class="v">{{ videoWidth > 0 ? `${videoWidth}×${videoHeight}` : "—" }}</span>
+        </span>
+        <span class="mh-preview-stat">
+          <span class="k">实时 FPS</span>
+          <span class="v">{{ liveFps }}</span>
+        </span>
+        <span class="mh-preview-stat">
+          <span class="k">码流</span>
+          <span class="v">{{ liveKbps }} KB/s</span>
+        </span>
       </div>
 
-      <el-alert
+      <div
         v-if="statusAlert"
-        :type="streamState === 'error' ? 'error' : 'warning'"
-        :title="statusAlert"
-        :closable="false"
-        show-icon
-        style="margin-bottom: 10px"
-      />
+        class="mh-stream-alert"
+        :class="streamState === 'error' ? 'is-crit' : 'is-warn'"
+      >
+        {{ statusAlert }}
+      </div>
 
-      <div class="stage-container">
-        <div v-if="connecting && !hasRenderedFrame" class="stage-overlay">
-          <div class="spinner-text">{{ statusMessage || "正在建立 scrcpy 实时投屏通道..." }}</div>
+      <div class="mh-stage">
+        <div v-if="connecting && !hasRenderedFrame" class="mh-stage-overlay">
+          <span class="mh-stage-spinner" aria-hidden="true" />
+          <span>{{ statusMessage || "正在建立 scrcpy 实时投屏通道..." }}</span>
         </div>
-        <canvas
-          v-show="!useMseMode"
-          ref="canvasRef"
-          class="screen-surface"
-        />
+        <canvas v-show="!useMseMode" ref="canvasRef" class="mh-screen-surface" />
         <video
           v-show="useMseMode"
           ref="videoRef"
-          class="screen-surface"
+          class="mh-screen-surface"
           autoplay
           muted
           playsinline
@@ -154,14 +170,15 @@ const statusBadgeText = computed(() => {
   if (streamState.value === "streaming") {
     return decoderMode.value === "mse" ? "scrcpy H.264 · MSE" : "scrcpy H.264 · WebCodecs";
   }
-  return "正在连接...";
+  return "正在连接…";
 });
 
-const statusTagType = computed(() => {
-  if (streamState.value === "error") return "danger";
-  if (streamState.value === "fallback") return "warning";
-  if (streamState.value === "streaming") return "success";
-  return "info";
+const statusStampClass = computed(() => {
+  if (streamState.value === "error") return "is-crit";
+  if (streamState.value === "fallback") return "is-warn";
+  if (streamState.value === "streaming") return "is-ok";
+  if (streamState.value === "stopped") return "is-offline";
+  return "is-neutral";
 });
 
 const statusAlert = computed(() => {
@@ -476,88 +493,179 @@ onUnmounted(cleanupAll);
 </script>
 
 <style scoped>
-.preview-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  width: 100%;
-  padding-right: 12px;
-  gap: 8px;
-}
-.preview-title {
-  font-weight: 600;
-  font-size: 15px;
-  margin-right: 8px;
-}
-.preview-serial {
-  font-size: 12px;
-  color: var(--text-muted);
-}
-.preview-body {
+.mh-preview-drawer :deep(.el-drawer__body) {
   display: flex;
   flex-direction: column;
-  height: calc(100vh - 108px);
+  height: calc(100vh - 55px);
+  padding: 12px 14px 14px;
 }
-.toolbar-row {
+
+.mh-preview-header {
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding-right: 10px;
+}
+
+.mh-preview-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.mh-preview-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mh-preview-serial {
+  font-size: 9.5px;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+.mh-preview-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+  min-height: 0;
+}
+
+.mh-preview-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 8px;
 }
-.quality-controls {
+
+.mh-preview-controls {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
 }
-.ctrl-label {
-  font-size: 12px;
-  color: var(--text-muted);
+
+.mh-preview-label {
+  font-size: 10px;
+  color: var(--ink-3);
 }
-.action-buttons {
+
+.mh-preview-actions {
   display: flex;
+  align-items: center;
   gap: 6px;
 }
-.stats-bar {
+
+.mh-preview-stats {
   display: flex;
-  gap: 16px;
-  font-size: 12px;
-  color: #475569;
-  margin-bottom: 10px;
+  align-items: stretch;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: var(--surface-tint);
+  overflow: hidden;
 }
-.stage-container {
+
+.mh-preview-stat {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-right: 1px solid var(--rule);
+  font-size: 9.5px;
+  white-space: nowrap;
+}
+
+.mh-preview-stat:last-child {
+  border-right: none;
+}
+
+.mh-preview-stat .k {
+  color: var(--ink-3);
+}
+
+.mh-preview-stat .v {
+  color: var(--ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.mh-stream-alert {
+  padding: 6px 9px;
+  border: 1px solid var(--warn-rule);
+  border-radius: 3px;
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+.mh-stream-alert.is-crit {
+  border-color: var(--crit-rule);
+  background: var(--crit-soft);
+  color: var(--crit);
+}
+
+.mh-stage {
   position: relative;
   flex: 1;
-  min-height: 360px;
-  background: #0b1120;
-  border-radius: 12px;
-  border: 1px solid #1e293b;
+  min-height: 320px;
   display: flex;
   align-items: center;
   justify-content: center;
-  overflow: hidden;
   padding: 12px;
+  overflow: hidden;
+  background: var(--trace-bg);
+  border: 1px solid var(--trace-border);
+  border-radius: 4px;
 }
-.stage-overlay {
+
+.mh-stage-overlay {
   position: absolute;
   inset: 0;
+  z-index: 2;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  color: #94a3b8;
-  font-size: 13px;
-  z-index: 2;
+  gap: 10px;
   padding: 20px;
   text-align: center;
+  color: var(--trace-dim);
+  font-size: 11px;
+  line-height: 1.6;
 }
-.screen-surface {
+
+.mh-stage-spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(220, 232, 235, 0.22);
+  border-top-color: var(--trace-ok);
+  border-radius: 50%;
+  animation: mh-stage-spin 900ms linear infinite;
+}
+
+@keyframes mh-stage-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.mh-screen-surface {
   max-width: 100%;
   max-height: 100%;
   object-fit: contain;
-  border-radius: 8px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+  border-radius: 3px;
+  border: 1px solid rgba(220, 232, 235, 0.14);
   background: #000;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
 }
 </style>

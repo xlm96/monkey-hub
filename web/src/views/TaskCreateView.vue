@@ -1,119 +1,132 @@
 <template>
-  <div>
-    <div class="page-header">
-      <div>
-        <h2 class="page-title">新建多机稳定性压测任务</h2>
-        <p class="page-subtitle">配置全局默认参数后，可为任意单台设备独立覆写压测时长、事件数、频率或随机种子</p>
+  <div class="mh-create">
+    <PageIntro
+      description="配置全局默认参数后，可为任意单台设备独立覆写压测时长、事件数、频率或随机种子；命令预览随参数实时生成。"
+    >
+      <span class="mh-create-summary mono">
+        {{ selectedDevices.length }} DEV · {{ engineType }}
+      </span>
+      <button type="button" class="mh-btn is-primary" :disabled="submitting" @click="submitTask">
+        {{ submitting ? "下发中…" : `立即下发压测 (${selectedDevices.length} 台)` }}
+      </button>
+    </PageIntro>
+
+    <section class="mh-panel">
+      <div class="mh-panel-head">
+        <span class="mh-step"><span class="mh-step-index mono">01</span> 基础信息与模板加载</span>
+        <span class="mh-head-meta">任务名称 / 引擎 / APK / 告警收件人</span>
       </div>
-      <el-button type="primary" size="large" :loading="submitting" @click="submitTask">
-        立即下发压测 ({{ selectedDevices.length }} 台设备)
-      </el-button>
-    </div>
-
-    <el-card shadow="never" style="margin-bottom: 18px">
-      <template #header>1. 基础信息与模板加载</template>
-      <el-form label-position="top">
-        <el-row :gutter="16">
-          <el-col :span="10">
-            <el-form-item label="任务名称" required>
-              <el-input v-model="taskName" placeholder="例如：版本 v2.3.0 夜间多机稳态压测" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="7">
-            <el-form-item label="执行引擎 (可插拔架构)">
-              <el-select v-model="engineType" style="width: 100%" @change="onEngineChange">
-                <el-option value="adb_monkey" label="原生 ADB Monkey (已就绪)" />
-                <el-option value="fastbot" label="Fastbot_Android 智能遍历 (已就绪)" />
-                <el-option value="maxim" label="Maxim 智能遍历 (预留)" disabled />
-              </el-select>
-            </el-form-item>
-          </el-col>
-          <el-col :span="7">
-            <el-form-item label="快速加载参数模板">
-              <el-select v-model="selectedTemplateId" placeholder="选择模板覆盖下方默认参数" clearable style="width: 100%" @change="applyTemplate">
-                <el-option v-for="t in templates" :key="t.id" :label="t.name" :value="t.id" />
-              </el-select>
-            </el-form-item>
-          </el-col>
-        </el-row>
-
-        <el-row :gutter="16">
-          <el-col :span="12">
-            <el-form-item label="自动安装 APK (可选，支持解析包名与 MD5 缓存复用)">
-              <div style="display: flex; gap: 8px; width: 100%; align-items: center">
-                <el-select
-                  v-model="selectedApkId"
-                  placeholder="不安装（直接压测已装应用）或选择已上传 APK"
-                  clearable
-                  style="flex: 1"
-                  @change="onApkChange"
-                >
-                  <el-option
-                    v-for="a in apks"
-                    :key="a.id"
-                    :label="`${a.filename}${a.package_name ? ' (' + a.package_name + ')' : ''}`"
-                    :value="a.id"
-                  />
+      <div class="mh-panel-body">
+        <el-form label-position="top">
+          <el-row :gutter="14">
+            <el-col :xs="24" :md="10">
+              <el-form-item label="任务名称" required>
+                <el-input v-model="taskName" placeholder="例如：版本 v2.3.0 夜间多机稳态压测" />
+              </el-form-item>
+            </el-col>
+            <el-col :xs="24" :md="7">
+              <el-form-item label="执行引擎 (可插拔架构)">
+                <el-select v-model="engineType" class="mh-w-full" @change="onEngineChange">
+                  <el-option value="adb_monkey" label="原生 ADB Monkey (已就绪)" />
+                  <el-option value="fastbot" label="Fastbot_Android 智能遍历 (已就绪)" />
+                  <el-option value="maxim" label="Maxim 智能遍历 (预留)" disabled />
                 </el-select>
-                <el-upload
-                  :show-file-list="false"
-                  accept=".apk"
-                  :http-request="handleApkUpload"
+              </el-form-item>
+            </el-col>
+            <el-col :xs="24" :md="7">
+              <el-form-item label="快速加载参数模板">
+                <el-select
+                  v-model="selectedTemplateId"
+                  placeholder="选择模板覆盖下方默认参数"
+                  clearable
+                  class="mh-w-full"
+                  @change="applyTemplate"
                 >
-                  <el-button :loading="apkUploading">上传 APK</el-button>
-                </el-upload>
-              </div>
-              <div v-if="selectedApk" style="font-size: 12px; color: var(--text-muted); margin-top: 4px">
-                包名: <span class="mono">{{ selectedApk.package_name || "未解析到" }}</span> ·
-                版本: {{ selectedApk.version_name || "-" }} ·
-                MD5: <span class="mono">{{ selectedApk.md5.slice(0, 12) }}...</span>
-              </div>
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="邮件告警收件人覆盖 (可选，留空使用全局告警配置)">
-              <el-input
-                v-model="alertRecipientsText"
-                placeholder="多个邮箱用逗号分隔，例如 qa@company.com, dev@company.com"
-              />
-            </el-form-item>
-          </el-col>
-        </el-row>
-      </el-form>
-      <FastbotBundleCard v-if="engineType === 'fastbot'" style="margin-top: 8px" />
-    </el-card>
+                  <el-option v-for="t in templates" :key="t.id" :label="t.name" :value="t.id" />
+                </el-select>
+              </el-form-item>
+            </el-col>
+          </el-row>
 
-    <el-card shadow="never" style="margin-bottom: 18px">
-      <template #header>
-        <div style="display: flex; justify-content: space-between; align-items: center">
-          <span>2. 全局默认参数配置</span>
-          <el-button
-            v-if="selectedDevices.length > 0"
-            size="small"
-            plain
-            :loading="pkgLoading"
-            @click="fetchPackagesFromFirstSelected"
-          >
-            从已选首台设备拉取应用包名
-          </el-button>
-        </div>
-      </template>
-      <el-form label-position="top">
-        <MonkeyConfigForm
-          v-model="defaultConfig"
-          :engine-type="engineType"
-          :available-packages="availablePackages"
-        />
-      </el-form>
-    </el-card>
+          <el-row :gutter="14">
+            <el-col :xs="24" :md="12">
+              <el-form-item label="自动安装 APK (可选，支持解析包名与 MD5 缓存复用)">
+                <div class="mh-apk-row">
+                  <el-select
+                    v-model="selectedApkId"
+                    placeholder="不安装（直接压测已装应用）或选择已上传 APK"
+                    clearable
+                    class="mh-flex-1"
+                    @change="onApkChange"
+                  >
+                    <el-option
+                      v-for="a in apks"
+                      :key="a.id"
+                      :label="`${a.filename}${a.package_name ? ' (' + a.package_name + ')' : ''}`"
+                      :value="a.id"
+                    />
+                  </el-select>
+                  <el-upload :show-file-list="false" accept=".apk" :http-request="handleApkUpload">
+                    <button type="button" class="mh-btn" :disabled="apkUploading">
+                      {{ apkUploading ? "上传中…" : "上传 APK" }}
+                    </button>
+                  </el-upload>
+                </div>
+                <div v-if="selectedApk" class="mh-apk-meta">
+                  包名: <span class="mono">{{ selectedApk.package_name || "未解析到" }}</span> ·
+                  版本: {{ selectedApk.version_name || "—" }} ·
+                  MD5: <span class="mono">{{ selectedApk.md5.slice(0, 12) }}…</span>
+                </div>
+              </el-form-item>
+            </el-col>
+            <el-col :xs="24" :md="12">
+              <el-form-item label="邮件告警收件人覆盖 (可选，留空使用全局告警配置)">
+                <el-input
+                  v-model="alertRecipientsText"
+                  placeholder="多个邮箱用逗号分隔，例如 qa@company.com, dev@company.com"
+                />
+              </el-form-item>
+            </el-col>
+          </el-row>
+        </el-form>
+        <FastbotBundleCard v-if="engineType === 'fastbot'" />
+      </div>
+    </section>
 
-    <el-card shadow="never">
-      <template #header>
-        <div style="display: flex; justify-content: space-between; align-items: center">
-          <span>3. 选择目标设备 & 单机差异化配置 ({{ selectedDevices.length }} / {{ idleDevices.length }} 空闲可选)</span>
-          <el-button size="small" @click="loadDevices">刷新设备</el-button>
+    <section class="mh-panel">
+      <div class="mh-panel-head">
+        <span class="mh-step"><span class="mh-step-index mono">02</span> 全局默认参数配置</span>
+        <button
+          v-if="selectedDevices.length > 0"
+          type="button"
+          class="mh-btn is-sm"
+          :disabled="pkgLoading"
+          @click="fetchPackagesFromFirstSelected"
+        >
+          {{ pkgLoading ? "拉取中…" : "从已选首台设备拉取应用包名" }}
+        </button>
+      </div>
+      <div class="mh-panel-body">
+        <el-form label-position="top">
+          <MonkeyConfigForm
+            v-model="defaultConfig"
+            :engine-type="engineType"
+            :available-packages="availablePackages"
+          />
+        </el-form>
+      </div>
+    </section>
+
+    <section class="mh-panel">
+      <div class="mh-panel-head">
+        <span class="mh-step"><span class="mh-step-index mono">03</span> 选择目标设备 &amp; 单机差异化配置</span>
+        <div class="mh-toolbar">
+          <span class="mh-head-meta mono">
+            {{ selectedDevices.length }} SELECTED / {{ idleDevices.length }} IDLE
+          </span>
+          <button type="button" class="mh-btn is-sm" @click="loadDevices">刷新设备</button>
         </div>
-      </template>
+      </div>
 
       <el-table
         ref="tableRef"
@@ -121,29 +134,27 @@
         row-key="serial"
         @selection-change="onSelectionChange"
       >
-        <el-table-column type="selection" width="50" :selectable="(row: any) => row.status === 'IDLE'" />
-        <el-table-column prop="serial" label="设备 Serial" min-width="155">
+        <el-table-column type="selection" width="46" :selectable="(row: any) => row.status === 'IDLE'" />
+        <el-table-column label="设备 Serial" min-width="160">
           <template #default="{ row }"><span class="mono">{{ row.serial }}</span></template>
         </el-table-column>
-        <el-table-column label="机型 / 系统" min-width="170">
+        <el-table-column label="机型 / 系统" min-width="180">
           <template #default="{ row }">
-            <div>{{ `${row.brand} ${row.model}`.trim() || "-" }}</div>
-            <div style="font-size: 12px; color: var(--text-muted)">
-              {{ row.android_version ? `Android ${row.android_version}` : "" }} · {{ row.agent_name }}
+            <div class="mh-cell-strong">{{ `${row.brand || ""} ${row.model || ""}`.trim() || "—" }}</div>
+            <div class="mh-cell-sub mono">
+              {{ row.android_version ? `Android ${row.android_version}` : "Android —" }} · {{ row.agent_name }}
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="状态" width="105">
-          <template #default="{ row }">
-            <el-tag :type="statusTagType(row.status)" size="small">{{ row.status }}</el-tag>
-          </template>
+        <el-table-column label="状态" width="104">
+          <template #default="{ row }"><StatusStamp :status="row.status" /></template>
         </el-table-column>
-        <el-table-column label="生效配置预览" min-width="260">
+        <el-table-column label="生效配置预览" min-width="320">
           <template #default="{ row }">
-            <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap">
-              <el-tag v-if="overrides[row.serial]" type="warning" size="small">已自定义覆写</el-tag>
-              <el-tag v-else type="info" size="small" effect="plain">继承全局默认</el-tag>
-              <span class="mono" style="font-size: 12px">
+            <div class="mh-effective">
+              <span v-if="overrides[row.serial]" class="mh-stamp is-warn">OVERRIDE</span>
+              <span v-else class="mh-stamp is-neutral">INHERIT</span>
+              <span class="mono mh-effective-text">
                 {{ effectiveOf(row.serial).package_name || "整机" }} ·
                 {{
                   effectiveOf(row.serial).stop_mode === "duration"
@@ -151,35 +162,61 @@
                     : `${effectiveOf(row.serial).event_count}次`
                 }}
                 · {{ effectiveOf(row.serial).throttle_ms }}ms
-                <template v-if="effectiveOf(row.serial).seed !== null">· seed={{ effectiveOf(row.serial).seed }}</template>
+                <template v-if="effectiveOf(row.serial).seed !== null">
+                  · seed={{ effectiveOf(row.serial).seed }}
+                </template>
               </span>
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="单机配置操作" width="210" fixed="right">
+        <el-table-column label="单机配置" width="190" fixed="right">
           <template #default="{ row }">
-            <el-button link type="primary" :disabled="row.status !== 'IDLE'" @click="openOverrideDrawer(row)">
-              单独配置
-            </el-button>
-            <el-button
-              v-if="overrides[row.serial]"
-              link
-              type="warning"
-              @click="resetOverride(row.serial)"
-            >
-              恢复默认
-            </el-button>
+            <span class="mh-row-actions">
+              <button
+                type="button"
+                class="mh-btn is-sm is-ghost"
+                :disabled="row.status !== 'IDLE'"
+                @click="openOverrideDrawer(row)"
+              >
+                单独配置
+              </button>
+              <button
+                v-if="overrides[row.serial]"
+                type="button"
+                class="mh-btn is-sm is-ghost"
+                @click="resetOverride(row.serial)"
+              >
+                恢复默认
+              </button>
+            </span>
           </template>
         </el-table-column>
+        <template #empty>
+          <div class="mh-empty">
+            <div><strong>暂无可选设备</strong></div>
+            <div>确认设备处于 IDLE 且宿主机 Agent 在线。</div>
+          </div>
+        </template>
       </el-table>
-    </el-card>
+
+      <div class="mh-submit-bar">
+        <span class="mh-submit-meta">
+          已选 <strong class="mono">{{ selectedDevices.length }}</strong> 台设备 ·
+          引擎 <span class="mono">{{ engineType }}</span> ·
+          模板 <span class="mono">{{ selectedTemplateId || "未使用" }}</span>
+        </span>
+        <button type="button" class="mh-btn is-primary" :disabled="submitting" @click="submitTask">
+          {{ submitting ? "下发中…" : `立即下发压测 (${selectedDevices.length} 台)` }}
+        </button>
+      </div>
+    </section>
 
     <el-drawer
       v-model="drawerVisible"
       :title="`单机差异化参数配置 · ${editingSerial}`"
       size="780px"
     >
-      <p style="margin-top: 0; color: var(--text-muted)">
+      <p class="mh-drawer-hint">
         仅针对设备 <strong class="mono">{{ editingSerial }}</strong> 生效，不影响其他设备或全局模板。
       </p>
       <el-form label-position="top">
@@ -191,8 +228,8 @@
         />
       </el-form>
       <template #footer>
-        <el-button @click="drawerVisible = false">取消</el-button>
-        <el-button type="primary" @click="saveOverride">保存该设备参数</el-button>
+        <button type="button" class="mh-btn" @click="drawerVisible = false">取消</button>
+        <button type="button" class="mh-btn is-primary" @click="saveOverride">保存该设备参数</button>
       </template>
     </el-drawer>
   </div>
@@ -203,13 +240,14 @@ import { computed, onMounted, reactive, ref } from "vue";
 import { useRouter } from "vue-router";
 import { ElMessage } from "element-plus";
 import { http } from "@/api/http";
+import PageIntro from "@/components/PageIntro.vue";
+import StatusStamp from "@/components/StatusStamp.vue";
 import FastbotBundleCard from "@/components/FastbotBundleCard.vue";
 import MonkeyConfigForm from "@/components/MonkeyConfigForm.vue";
 import {
   calcPctSum,
   createDefaultFastbotExtra,
   createDefaultMonkeyConfig,
-  statusTagType,
   type EngineType,
   type MonkeyConfig,
 } from "@/types/monkey";
@@ -408,3 +446,130 @@ onMounted(async () => {
   apks.value = aRes.data;
 });
 </script>
+
+<style scoped>
+.mh-create {
+  min-width: 0;
+}
+
+.mh-create .mh-panel {
+  margin-bottom: 12px;
+}
+
+.mh-create-summary {
+  font-size: 9.5px;
+  letter-spacing: 0.04em;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+.mh-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mh-step-index {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 16px;
+  padding: 0 4px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 3px;
+  background: var(--surface);
+  color: var(--ink-3);
+  font-size: 8.5px;
+  letter-spacing: 0.05em;
+}
+
+.mh-w-full {
+  width: 100%;
+}
+
+.mh-apk-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.mh-flex-1 {
+  flex: 1;
+  min-width: 0;
+}
+
+.mh-apk-meta {
+  margin-top: 4px;
+  font-size: 10px;
+  color: var(--ink-3);
+  line-height: 1.6;
+}
+
+.mh-cell-strong {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.mh-cell-sub {
+  margin-top: 1px;
+  font-size: 9.5px;
+  color: var(--ink-3);
+}
+
+.mh-effective {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.mh-effective-text {
+  font-size: 10px;
+  color: var(--ink-2);
+}
+
+.mh-row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.mh-submit-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border-top: 1px solid var(--rule);
+  background: var(--surface-tint);
+}
+
+.mh-submit-meta {
+  font-size: 10.5px;
+  color: var(--ink-3);
+}
+
+.mh-submit-meta strong {
+  color: var(--ink);
+}
+
+.mh-drawer-hint {
+  margin: 0 0 12px;
+  font-size: 11.5px;
+  color: var(--ink-3);
+  line-height: 1.6;
+}
+
+.mh-drawer-hint strong {
+  color: var(--ink-2);
+}
+
+@media (max-width: 760px) {
+  .mh-apk-row {
+    flex-wrap: wrap;
+  }
+}
+</style>

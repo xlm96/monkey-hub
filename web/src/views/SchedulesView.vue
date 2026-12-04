@@ -1,84 +1,103 @@
 <template>
-  <div>
-    <div class="page-header">
-      <div>
-        <h2 class="page-title">定时压测调度</h2>
-        <p class="page-subtitle">基于 APScheduler 的持久化 Cron 定时压测计划，支持按标签/设备列表动态选取空闲设备</p>
-      </div>
-      <div style="display: flex; gap: 10px">
-        <el-button @click="loadAll" :loading="loading">刷新</el-button>
-        <el-button type="primary" @click="openCreate">新建定时计划</el-button>
-      </div>
-    </div>
+  <div class="mh-schedules">
+    <PageIntro
+      description="基于 APScheduler 的持久化 Cron 定时压测计划，支持按标签或设备列表动态选取空闲设备，并在触发后回写最近任务状态。"
+    >
+      <button type="button" class="mh-btn" :disabled="loading" @click="loadAll">
+        {{ loading ? "同步中…" : "刷新" }}
+      </button>
+      <button type="button" class="mh-btn is-primary" @click="openCreate">新建定时计划</button>
+    </PageIntro>
 
-    <el-card shadow="never">
+    <section class="mh-panel">
+      <div class="mh-panel-head">
+        <span>定时压测计划 · CRON ({{ schedules.length }})</span>
+        <span class="mh-head-meta mono">{{ enabledCount }} ENABLED</span>
+      </div>
+
       <el-table :data="schedules" v-loading="loading">
-        <el-table-column prop="name" label="计划名称" min-width="180" show-overflow-tooltip />
-        <el-table-column label="Cron 表达式" width="165">
+        <el-table-column label="计划名称" min-width="180" show-overflow-tooltip>
           <template #default="{ row }">
-            <div class="mono">{{ row.cron_expr }}</div>
-            <div style="font-size: 11.5px; color: var(--text-muted)">{{ row.timezone }}</div>
+            <div class="mh-cell-strong">{{ row.name }}</div>
+            <div v-if="row.description" class="mh-cell-sub">{{ row.description }}</div>
           </template>
         </el-table-column>
-        <el-table-column label="设备选取策略" min-width="190">
+        <el-table-column label="Cron 表达式" width="160">
           <template #default="{ row }">
-            <template v-if="row.target_selector?.mode === 'tags'">
-              <el-tag size="small" type="info" effect="plain">标签匹配</el-tag>
-              <span style="margin-left: 6px; font-size: 12.5px">
-                {{ (row.target_selector.tags || []).join(", ") || "-" }}
+            <div class="mono mh-cron">{{ row.cron_expr }}</div>
+            <div class="mh-cell-sub mono">{{ row.timezone }}</div>
+          </template>
+        </el-table-column>
+        <el-table-column label="设备选取策略" min-width="200">
+          <template #default="{ row }">
+            <span class="mh-chip-list">
+              <span v-if="row.target_selector?.mode === 'tags'" class="mh-chip mono">TAGS</span>
+              <span v-else-if="row.target_selector?.mode === 'serials'" class="mh-chip mono">SERIALS</span>
+              <span v-else class="mh-chip is-dispatch mono">ALL IDLE</span>
+              <span class="mh-cell-sub">
+                <template v-if="row.target_selector?.mode === 'tags'">
+                  {{ (row.target_selector.tags || []).join(", ") || "—" }}
+                </template>
+                <template v-else-if="row.target_selector?.mode === 'serials'">
+                  {{ (row.target_selector.serials || []).length }} 台指定设备
+                </template>
+                <template v-else>全部在线空闲设备</template>
               </span>
-            </template>
-            <template v-else-if="row.target_selector?.mode === 'serials'">
-              <el-tag size="small" type="info" effect="plain">指定设备</el-tag>
-              <span class="mono" style="margin-left: 6px; font-size: 12px">
-                {{ (row.target_selector.serials || []).length }} 台
-              </span>
-            </template>
-            <template v-else>
-              <el-tag size="small" type="success" effect="plain">全部在线空闲设备</el-tag>
-            </template>
+            </span>
           </template>
         </el-table-column>
         <el-table-column label="目标包名" min-width="160" show-overflow-tooltip>
           <template #default="{ row }">
-            <span class="mono">{{ row.default_config?.package_name || "整机" }}</span>
+            <span class="mono mh-cell-sub">{{ row.default_config?.package_name || "整机" }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="启用" width="85">
+        <el-table-column label="启用" width="82">
           <template #default="{ row }">
             <el-switch :model-value="row.enabled" @change="toggleEnabled(row)" />
           </template>
         </el-table-column>
-        <el-table-column label="下次触发" width="175">
+        <el-table-column label="下次触发" width="172">
           <template #default="{ row }">
-            {{ row.next_run_at ? new Date(row.next_run_at).toLocaleString() : "-" }}
+            <span class="mono mh-cell-sub">
+              {{ row.next_run_at ? new Date(row.next_run_at).toLocaleString() : "—" }}
+            </span>
           </template>
         </el-table-column>
-        <el-table-column label="最近执行" min-width="180">
+        <el-table-column label="最近执行" min-width="190">
           <template #default="{ row }">
-            <div v-if="row.last_task_id" style="display: flex; align-items: center; gap: 6px">
-              <el-tag v-if="row.last_task_status" :type="statusTagType(row.last_task_status)" size="small">
-                {{ row.last_task_status }}
-              </el-tag>
-              <el-button link type="primary" size="small" @click="$router.push(`/tasks/${row.last_task_id}`)">
+            <div v-if="row.last_task_id" class="mh-last-run">
+              <StatusStamp v-if="row.last_task_status" :status="row.last_task_status" />
+              <button
+                type="button"
+                class="mh-btn is-sm is-ghost"
+                @click="$router.push(`/tasks/${row.last_task_id}`)"
+              >
                 查看任务
-              </el-button>
+              </button>
             </div>
-            <div v-if="row.last_error" style="font-size: 12px; color: #dc2626">
-              {{ row.last_error }}
-            </div>
-            <span v-if="!row.last_task_id && !row.last_error" style="color: var(--text-muted)">尚未触发</span>
+            <div v-if="row.last_error" class="mh-last-error">{{ row.last_error }}</div>
+            <span v-if="!row.last_task_id && !row.last_error" class="mh-muted">尚未触发</span>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="210" fixed="right">
+        <el-table-column label="操作" width="200" fixed="right">
           <template #default="{ row }">
-            <el-button link type="success" @click="triggerNow(row)">立即触发</el-button>
-            <el-button link type="primary" @click="openEdit(row)">编辑</el-button>
-            <el-button link type="danger" @click="removeSchedule(row)">删除</el-button>
+            <span class="mh-row-actions">
+              <button type="button" class="mh-btn is-sm is-ghost" @click="triggerNow(row)">立即触发</button>
+              <button type="button" class="mh-btn is-sm is-ghost" @click="openEdit(row)">编辑</button>
+              <button type="button" class="mh-btn is-sm is-ghost mh-danger-text" @click="removeSchedule(row)">
+                删除
+              </button>
+            </span>
           </template>
         </el-table-column>
+        <template #empty>
+          <div class="mh-empty">
+            <div><strong>暂无定时压测计划</strong></div>
+            <div>创建 Cron 计划后，平台会在触发时自动挑选空闲设备。</div>
+          </div>
+        </template>
       </el-table>
-    </el-card>
+    </section>
 
     <el-drawer
       v-model="drawerVisible"
@@ -86,19 +105,19 @@
       size="840px"
     >
       <el-form label-position="top">
-        <el-row :gutter="16">
-          <el-col :span="10">
+        <el-row :gutter="14">
+          <el-col :xs="24" :md="10">
             <el-form-item label="计划名称" required>
               <el-input v-model="form.name" placeholder="例如：夜间 2 点主干回归稳态压测" />
             </el-form-item>
           </el-col>
-          <el-col :span="8">
-            <el-form-item label="Cron 表达式 (5位: 分 时 日 月 周)" required>
+          <el-col :xs="24" :md="8">
+            <el-form-item label="Cron 表达式 (5 位: 分 时 日 月 周)" required>
               <el-input v-model="form.cron_expr" placeholder="0 2 * * *" class="mono">
                 <template #append>
                   <el-select
                     placeholder="常用"
-                    style="width: 90px"
+                    style="width: 92px"
                     @change="(v: string) => (form.cron_expr = v)"
                   >
                     <el-option label="每天02:00" value="0 2 * * *" />
@@ -110,18 +129,18 @@
               </el-input>
             </el-form-item>
           </el-col>
-          <el-col :span="6">
+          <el-col :xs="24" :md="6">
             <el-form-item label="时区 & 开关">
-              <div style="display: flex; gap: 10px; align-items: center">
-                <el-input v-model="form.timezone" style="flex: 1" />
+              <div class="mh-inline-control">
+                <el-input v-model="form.timezone" class="mh-flex-1" />
                 <el-switch v-model="form.enabled" />
               </div>
             </el-form-item>
           </el-col>
         </el-row>
 
-        <el-row :gutter="16">
-          <el-col :span="12">
+        <el-row :gutter="14">
+          <el-col :xs="24" :md="12">
             <el-form-item label="目标设备选取模式">
               <el-radio-group v-model="form.target_selector.mode">
                 <el-radio-button value="all_idle">全部在线空闲机</el-radio-button>
@@ -130,19 +149,19 @@
               </el-radio-group>
             </el-form-item>
           </el-col>
-          <el-col :span="12" v-if="form.target_selector.mode === 'tags'">
+          <el-col v-if="form.target_selector.mode === 'tags'" :xs="24" :md="12">
             <el-form-item label="匹配设备标签 (逗号分隔，例如 nightly, 旗舰机)">
               <el-input v-model="tagsText" placeholder="nightly" />
             </el-form-item>
           </el-col>
-          <el-col :span="12" v-if="form.target_selector.mode === 'serials'">
+          <el-col v-if="form.target_selector.mode === 'serials'" :xs="24" :md="12">
             <el-form-item label="选择指定设备">
               <el-select
                 v-model="form.target_selector.serials"
                 multiple
                 filterable
                 placeholder="勾选目标设备 SN"
-                style="width: 100%"
+                class="mh-w-full"
               >
                 <el-option
                   v-for="d in devices"
@@ -155,25 +174,25 @@
           </el-col>
         </el-row>
 
-        <el-row :gutter="16">
-          <el-col :span="6">
+        <el-row :gutter="14">
+          <el-col :xs="24" :md="6">
             <el-form-item label="执行引擎">
-              <el-select v-model="form.engine_type" style="width: 100%">
+              <el-select v-model="form.engine_type" class="mh-w-full">
                 <el-option value="adb_monkey" label="原生 ADB Monkey" />
                 <el-option value="fastbot" label="Fastbot_Android" />
               </el-select>
             </el-form-item>
           </el-col>
-          <el-col :span="6">
+          <el-col :xs="24" :md="6">
             <el-form-item label="快速加载参数模板">
-              <el-select placeholder="选择模板覆盖参数" clearable style="width: 100%" @change="applyTemplate">
+              <el-select placeholder="选择模板覆盖参数" clearable class="mh-w-full" @change="applyTemplate">
                 <el-option v-for="t in templates" :key="t.id" :label="t.name" :value="t.id" />
               </el-select>
             </el-form-item>
           </el-col>
-          <el-col :span="6">
+          <el-col :xs="24" :md="6">
             <el-form-item label="自动安装 APK (可选)">
-              <el-select v-model="form.apk_id" clearable placeholder="不安装" style="width: 100%" @change="onApkChange">
+              <el-select v-model="form.apk_id" clearable placeholder="不安装" class="mh-w-full" @change="onApkChange">
                 <el-option
                   v-for="a in apks"
                   :key="a.id"
@@ -183,35 +202,41 @@
               </el-select>
             </el-form-item>
           </el-col>
-          <el-col :span="6">
+          <el-col :xs="24" :md="6">
             <el-form-item label="邮件收件人覆盖 (可选)">
               <el-input v-model="recipientsText" placeholder="留空使用全局邮件告警收件人" />
             </el-form-item>
           </el-col>
         </el-row>
 
-        <el-divider content-position="left">引擎压测参数</el-divider>
+        <div class="mh-form-section">
+          <span class="mh-form-section-index mono">PARAMS</span>
+          <span>引擎压测参数</span>
+        </div>
         <MonkeyConfigForm v-model="form.default_config" :engine-type="form.engine_type" />
       </el-form>
 
       <template #footer>
-        <el-button @click="drawerVisible = false">取消</el-button>
-        <el-button type="primary" :loading="saving" @click="saveSchedule">保存定时计划</el-button>
+        <button type="button" class="mh-btn" @click="drawerVisible = false">取消</button>
+        <button type="button" class="mh-btn is-primary" :disabled="saving" @click="saveSchedule">
+          {{ saving ? "保存中…" : "保存定时计划" }}
+        </button>
       </template>
     </el-drawer>
   </div>
 </template>
 
 <script setup lang="ts">
-import { onMounted, reactive, ref } from "vue";
+import { computed, onMounted, reactive, ref } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { http } from "@/api/http";
+import PageIntro from "@/components/PageIntro.vue";
+import StatusStamp from "@/components/StatusStamp.vue";
 import MonkeyConfigForm from "@/components/MonkeyConfigForm.vue";
 import {
   calcPctSum,
   createDefaultFastbotExtra,
   createDefaultMonkeyConfig,
-  statusTagType,
   type EngineType,
   type MonkeyConfig,
 } from "@/types/monkey";
@@ -227,6 +252,8 @@ const drawerVisible = ref(false);
 const editingId = ref<string | null>(null);
 const tagsText = ref("");
 const recipientsText = ref("");
+
+const enabledCount = computed(() => schedules.value.filter((s) => s.enabled).length);
 
 const form = reactive<{
   name: string;
@@ -415,3 +442,97 @@ async function removeSchedule(row: any) {
 
 onMounted(loadAll);
 </script>
+
+<style scoped>
+.mh-schedules {
+  min-width: 0;
+}
+
+.mh-cell-strong {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.mh-cell-sub {
+  margin-top: 1px;
+  font-size: 9.5px;
+  color: var(--ink-3);
+}
+
+.mh-cron {
+  font-size: 11px;
+  color: var(--ink);
+  letter-spacing: 0.02em;
+}
+
+.mh-chip-list {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.mh-last-run {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.mh-last-error {
+  margin-top: 2px;
+  font-size: 10px;
+  color: var(--crit);
+  line-height: 1.5;
+}
+
+.mh-row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-wrap: wrap;
+}
+
+.mh-danger-text {
+  color: var(--crit) !important;
+}
+
+.mh-inline-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.mh-flex-1 {
+  flex: 1;
+  min-width: 0;
+}
+
+.mh-w-full {
+  width: 100%;
+}
+
+.mh-form-section {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--rule);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.mh-form-section-index {
+  padding: 1px 5px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 3px;
+  background: var(--surface-tint);
+  font-size: 8.5px;
+  letter-spacing: 0.05em;
+  color: var(--ink-3);
+  font-weight: 500;
+}
+</style>

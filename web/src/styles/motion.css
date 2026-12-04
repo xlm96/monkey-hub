@@ -1,0 +1,88 @@
+/* ==========================================================================
+   Purposeful motion — fast, quiet, and explainable.
+   ========================================================================== */
+
+/* Route change: 160ms in, 110ms out. Never blocks rapid navigation. */
+.mh-route-enter-active {
+  transition: opacity 160ms var(--ease-out), transform 160ms var(--ease-out);
+}
+
+.mh-route-leave-active {
+  transition: opacity 110ms ease-out;
+}
+
+.mh-route-enter-from {
+  opacity: 0;
+  transform: translateY(4px);
+}
+
+.mh-route-leave-to {
+  opacity: 0;
+}
+
+/* Inspector / linked-row swap in the Dispatch Console */
+.mh-swap-enter-active {
+  transition: opacity 160ms var(--ease-out), transform 160ms var(--ease-out);
+}
+
+.mh-swap-leave-active {
+  transition: opacity 90ms ease-out;
+}
+
+.mh-swap-enter-from {
+  opacity: 0;
+  transform: translateY(3px);
+}
+
+.mh-swap-leave-to {
+  opacity: 0;
+}
+
+/* Login tab transition */
+.mh-tab-enter-active {
+  transition: opacity 140ms var(--ease-out), transform 140ms var(--ease-out);
+}
+
+.mh-tab-leave-active {
+  transition: opacity 80ms ease-out;
+}
+
+.mh-tab-enter-from {
+  opacity: 0;
+  transform: translateY(3px);
+}
+
+.mh-tab-leave-to {
+  opacity: 0;
+}
+
+/* Pause background pulse animations when the browser tab is hidden/offscreen */
+html.mh-hidden .pulse {
+  animation-play-state: paused;
+}
+
+/* reduced-motion: keep state and color feedback, drop movement and loops */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .mh-route-enter-from,
+  .mh-swap-enter-from,
+  .mh-tab-enter-from {
+    transform: none;
+  }
+
+  .mh-icon-toggle:active svg {
+    transform: none;
+  }
+
+  .pulse {
+    animation: none;
+  }
+}

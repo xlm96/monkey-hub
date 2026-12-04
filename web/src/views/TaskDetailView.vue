@@ -1,71 +1,90 @@
 <template>
-  <div v-if="task">
-    <div class="page-header">
-      <div>
-        <h2 class="page-title">{{ task.name }}</h2>
-        <p class="page-subtitle">
-          状态：<el-tag :type="statusTagType(task.status)" size="small">{{ task.status }}</el-tag>
-          · 压测时长：<span class="mono">{{ formatDuration(task.duration_sec) }}</span>
-          · 引擎：<span class="mono">{{ task.engine_type }}</span>
-          · 创建人：{{ task.created_by }}
-        </p>
+  <div v-if="task" class="mh-detail">
+    <div class="mh-detail-head">
+      <div class="mh-detail-heading">
+        <h2 class="mh-detail-title">{{ task.name }}</h2>
+        <div class="mh-detail-meta">
+          <StatusStamp :status="task.status" size="lg" />
+          <span class="mh-detail-meta-item">
+            压测时长 <span class="mono">{{ formatDuration(task.duration_sec) }}</span>
+          </span>
+          <span class="mh-detail-meta-item">
+            引擎 <span class="mono">{{ task.engine_type }}</span>
+          </span>
+          <span class="mh-detail-meta-item">创建人 {{ task.created_by }}</span>
+          <span class="mh-detail-meta-item mono">{{ shortId(task.id) }}</span>
+        </div>
       </div>
-      <div style="display: flex; gap: 10px">
-        <el-button @click="goBack">
-          <el-icon><ArrowLeft /></el-icon>
+      <div class="mh-page-actions">
+        <button type="button" class="mh-btn" @click="goBack">
+          <svg viewBox="0 0 12 12" width="11" height="11" fill="none" aria-hidden="true">
+            <path d="M7.5 2.2L3.7 6L7.5 9.8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
           <span>返回上一级</span>
-        </el-button>
-        <el-button @click="loadTask">刷新</el-button>
-        <el-button v-if="task.status === 'RUNNING'" type="danger" @click="stopWholeTask">停止全部设备</el-button>
-        <el-button type="primary" @click="$router.push(`/tasks/${task.id}/report`)">查看测试报告</el-button>
+        </button>
+        <button type="button" class="mh-btn" :disabled="refreshing" @click="refreshAll">
+          {{ refreshing ? "刷新中…" : "刷新" }}
+        </button>
+        <button
+          v-if="task.status === 'RUNNING'"
+          type="button"
+          class="mh-btn is-danger"
+          @click="stopWholeTask"
+        >
+          停止全部设备
+        </button>
+        <button type="button" class="mh-btn is-primary" @click="$router.push(`/tasks/${task.id}/report`)">
+          查看测试报告
+        </button>
       </div>
     </div>
 
-    <el-alert
-      v-if="failedRuns.length > 0"
-      type="error"
-      show-icon
-      :closable="false"
-      style="margin-bottom: 16px"
-    >
-      <template #title>
-        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap">
-          <span>共有 {{ failedRuns.length }} 台设备执行失败：{{ failedRuns[0].device_serial }} · {{ firstErrorLine(failedRuns[0].error_msg) }}</span>
-          <el-button size="small" type="danger" plain @click="openAllFailures">查看全部失败原因</el-button>
-        </div>
-      </template>
-    </el-alert>
+    <div v-if="failedRuns.length > 0" class="mh-banner mh-detail-banner">
+      <span>
+        共有 <strong class="mono">{{ failedRuns.length }}</strong> 台设备执行失败：{{ failedRuns[0].device_serial }} ·
+        {{ firstErrorLine(failedRuns[0].error_msg) }}
+      </span>
+      <button type="button" class="mh-btn is-sm is-danger" @click="openAllFailures">
+        查看全部失败原因
+      </button>
+    </div>
 
-    <el-card shadow="never">
-      <template #header>各设备执行实例 ({{ task.runs.length }})</template>
+    <section class="mh-panel">
+      <div class="mh-panel-head">
+        <span>各设备执行实例 · DEVICE RUNS ({{ task.runs.length }})</span>
+        <span class="mh-head-meta mono">
+          {{ runningRuns }} RUNNING · {{ failedRuns.length }} FAILED
+        </span>
+      </div>
+
       <el-table :data="task.runs">
-        <el-table-column prop="device_serial" label="设备 Serial" min-width="150">
-          <template #default="{ row }"><span class="mono">{{ row.device_serial }}</span></template>
+        <el-table-column label="设备 Serial / 节点" min-width="168">
+          <template #default="{ row }">
+            <div class="mono">{{ row.device_serial }}</div>
+            <div class="mono mh-cell-sub">{{ row.agent_id }}</div>
+          </template>
         </el-table-column>
-        <el-table-column prop="agent_id" label="所属节点" width="150">
-          <template #default="{ row }"><span class="mono">{{ row.agent_id }}</span></template>
-        </el-table-column>
-        <el-table-column prop="status" label="运行状态" width="125">
+        <el-table-column label="运行状态" width="110">
           <template #default="{ row }">
             <el-tooltip v-if="row.error_msg" :content="firstErrorLine(row.error_msg)" placement="top">
-              <el-tag :type="statusTagType(row.status)" size="small" style="cursor: pointer" @click="openRunFailure(row)">
-                {{ row.status }}
-              </el-tag>
+              <span class="mh-stamp-wrap" @click="openRunFailure(row)">
+                <StatusStamp :status="row.status" />
+              </span>
             </el-tooltip>
-            <el-tag v-else :type="statusTagType(row.status)" size="small">{{ row.status }}</el-tag>
+            <StatusStamp v-else :status="row.status" />
           </template>
         </el-table-column>
-        <el-table-column label="实际时长" width="110">
+        <el-table-column label="实际时长" width="100">
           <template #default="{ row }">
-            <span class="mono">{{ formatDuration(row.duration_sec) }}</span>
+            <span class="mono mh-dur">{{ formatDuration(row.duration_sec) }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="seed_used" label="Seed" width="120">
-          <template #default="{ row }"><span class="mono">{{ row.seed_used }}</span></template>
+        <el-table-column label="Seed" width="100">
+          <template #default="{ row }"><span class="mono mh-cell-sub">{{ row.seed_used ?? "—" }}</span></template>
         </el-table-column>
-        <el-table-column label="参数快照" min-width="200">
+        <el-table-column label="参数快照" min-width="210">
           <template #default="{ row }">
-            <span class="mono" style="font-size: 12px">
+            <span class="mono mh-snapshot" :title="`${row.effective_config.package_name || '整机'} · throttle ${row.effective_config.throttle_ms}ms`">
               {{ row.effective_config.package_name || "整机" }} ·
               {{
                 row.effective_config.stop_mode === "duration"
@@ -76,69 +95,79 @@
             </span>
           </template>
         </el-table-column>
-        <el-table-column label="Crash / ANR" width="140">
+        <el-table-column label="Crash / ANR" width="118">
           <template #default="{ row }">
-            <el-tag type="danger" size="small" effect="plain">C:{{ row.crash_count }}</el-tag>
-            <el-tag type="warning" size="small" effect="plain" style="margin-left: 4px">A:{{ row.anr_count }}</el-tag>
+            <span class="mh-chip-list">
+              <span class="mh-stamp is-crit">C {{ row.crash_count }}</span>
+              <span class="mh-stamp is-warn">A {{ row.anr_count }}</span>
+            </span>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="380" fixed="right">
+        <el-table-column label="操作" width="310" fixed="right">
           <template #default="{ row }">
-            <el-button link type="success" @click="openScreenPreview(row)">实时画面</el-button>
-            <el-button link type="primary" @click="openLiveLog(row)">实时日志</el-button>
-            <el-button link type="primary" @click="openPerfDrawer(row)">性能曲线</el-button>
-            <el-button link @click="showCommand(row)">命令</el-button>
-            <el-button
-              v-if="row.status === 'FAILED' || row.error_msg"
-              link
-              type="danger"
-              @click="openRunFailure(row)"
-            >
-              失败原因
-            </el-button>
-            <el-button
-              v-if="['PENDING', 'DISPATCHING', 'PREPARING', 'RUNNING'].includes(row.status)"
-              link
-              type="danger"
-              @click="stopSingleRun(row.id)"
-            >
-              停止
-            </el-button>
+            <span class="mh-row-actions">
+              <button type="button" class="mh-btn is-sm is-ghost" @click="openScreenPreview(row)">实时画面</button>
+              <button type="button" class="mh-btn is-sm is-ghost" @click="openLiveLog(row)">实时日志</button>
+              <button type="button" class="mh-btn is-sm is-ghost" @click="openPerfDrawer(row)">性能曲线</button>
+              <button type="button" class="mh-btn is-sm is-ghost" @click="showCommand(row)">命令</button>
+              <button
+                v-if="row.status === 'FAILED' || row.error_msg"
+                type="button"
+                class="mh-btn is-sm is-ghost mh-danger-text"
+                @click="openRunFailure(row)"
+              >
+                失败原因
+              </button>
+              <button
+                v-if="['PENDING', 'DISPATCHING', 'PREPARING', 'RUNNING'].includes(row.status)"
+                type="button"
+                class="mh-btn is-sm is-ghost mh-danger-text"
+                @click="stopSingleRun(row.id)"
+              >
+                停止
+              </button>
+            </span>
           </template>
         </el-table-column>
       </el-table>
-    </el-card>
+    </section>
 
     <el-drawer
       v-model="logDrawer"
       :title="`实时日志流 · ${activeLogSerial}`"
-      size="760px"
+      size="780px"
+      class="mh-log-drawer"
       @closed="closeLogWs"
     >
-      <div style="display: flex; justify-content: space-between; margin-bottom: 10px">
-        <el-tag :type="wsConnected ? 'success' : 'info'" size="small">
+      <div class="mh-log-toolbar">
+        <span class="mh-stamp" :class="wsConnected ? 'is-ok' : 'is-offline'">
+          <span class="mh-dot is-sm" :class="wsConnected ? 'is-ok pulse' : 'is-offline'" />
           {{ wsConnected ? "WebSocket 已订阅 (按需推流)" : "未连接" }}
-        </el-tag>
-        <el-button size="small" @click="logLines = []">清空屏幕</el-button>
+        </span>
+        <button type="button" class="mh-btn is-sm" @click="logLines = []">清空屏幕</button>
       </div>
-      <div ref="logBoxRef" class="log-terminal">
+      <div ref="logBoxRef" class="mh-log-terminal">
         <div v-for="(line, idx) in logLines" :key="idx">{{ line }}</div>
-        <div v-if="logLines.length === 0" style="color: #64748b">等待宿主机 Agent 推送日志...</div>
+        <div v-if="logLines.length === 0" class="mh-log-waiting">
+          等待宿主机 Agent 推送日志…
+        </div>
       </div>
     </el-drawer>
 
-    <el-dialog v-model="cmdDialog" title="设备生效命令预览" width="700px">
+    <el-dialog v-model="cmdDialog" title="设备生效命令预览" width="720px">
       <div class="cmd-preview-box">{{ cmdPreview }}</div>
     </el-dialog>
 
     <el-drawer
       v-model="perfDrawer"
       :title="`实时性能监控 · ${activePerfSerial}`"
-      size="860px"
+      size="880px"
       @closed="closePerfDrawer"
     >
-      <div style="display: flex; justify-content: flex-end; margin-bottom: 10px">
-        <el-button size="small" :loading="perfLoading" @click="loadPerfMetrics">刷新曲线</el-button>
+      <div class="mh-perf-toolbar">
+        <button type="button" class="mh-btn is-sm" :disabled="perfLoading" @click="loadPerfMetrics">
+          {{ perfLoading ? "加载中…" : "刷新曲线" }}
+        </button>
       </div>
       <PerfChartsPanel v-if="perfRunEntry" :runs="[perfRunEntry]" :active-run-id="perfRunEntry.run_id" />
     </el-drawer>
@@ -149,11 +178,7 @@
       :reasons="failureReasons"
     />
 
-    <ScreenPreviewDrawer
-      v-model="screenDrawer"
-      :serial="screenSerial"
-      :device-label="screenSerial"
-    />
+    <ScreenPreviewDrawer v-model="screenDrawer" :serial="screenSerial" :device-label="screenSerial" />
   </div>
 </template>
 
@@ -162,23 +187,22 @@ import { computed, nextTick, onMounted, onUnmounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { ElMessage } from "element-plus";
 import { http, TOKEN_KEY } from "@/api/http";
-import FailureReasonDialog, { type FailureReasonItem } from "@/components/FailureReasonDialog.vue";
-import PerfChartsPanel, { type PerfRunEntry } from "@/components/PerfChartsPanel.vue";
+import StatusStamp from "@/components/StatusStamp.vue";
+import FailureReasonDialog, {
+  type FailureReasonItem,
+} from "@/components/FailureReasonDialog.vue";
+import PerfChartsPanel, {
+  type PerfRunEntry,
+} from "@/components/PerfChartsPanel.vue";
 import ScreenPreviewDrawer from "@/components/ScreenPreviewDrawer.vue";
-import { buildEnginePreviewCommand, formatDuration, statusTagType } from "@/types/monkey";
+import { buildEnginePreviewCommand, formatDuration } from "@/types/monkey";
 
 const route = useRoute();
 const router = useRouter();
 const taskId = route.params.id as string;
 
-function goBack() {
-  if (window.history.state?.back) {
-    router.back();
-  } else {
-    router.push("/tasks");
-  }
-}
 const task = ref<any>(null);
+const refreshing = ref(false);
 let timer: number | undefined;
 
 const logDrawer = ref(false);
@@ -197,14 +221,27 @@ const failureReasons = ref<FailureReasonItem[]>([]);
 const screenDrawer = ref(false);
 const screenSerial = ref("");
 
-function openScreenPreview(row: any) {
-  screenSerial.value = row.device_serial;
-  screenDrawer.value = true;
-}
+const runningRuns = computed(
+  () => (task.value?.runs || []).filter((r: any) => r.status === "RUNNING").length
+);
 
 const failedRuns = computed(() =>
-  (task.value?.runs || []).filter((r: any) => r.status === "FAILED" || (r.error_msg && r.error_msg.trim()))
+  (task.value?.runs || []).filter(
+    (r: any) => r.status === "FAILED" || (r.error_msg && r.error_msg.trim())
+  )
 );
+
+function shortId(id: string) {
+  return (id || "").slice(0, 8);
+}
+
+function goBack() {
+  if (window.history.state?.back) {
+    router.back();
+  } else {
+    router.push("/tasks");
+  }
+}
 
 function firstErrorLine(msg?: string | null): string {
   const txt = (msg || "").trim();
@@ -233,6 +270,11 @@ function openAllFailures() {
   failureDialogVisible.value = true;
 }
 
+function openScreenPreview(row: any) {
+  screenSerial.value = row.device_serial;
+  screenDrawer.value = true;
+}
+
 const perfDrawer = ref(false);
 const activePerfRunId = ref("");
 const activePerfSerial = ref("");
@@ -244,9 +286,7 @@ async function loadPerfMetrics() {
   if (!activePerfRunId.value) return;
   perfLoading.value = true;
   try {
-    const { data } = await http.get(
-      `/tasks/${taskId}/runs/${activePerfRunId.value}/metrics`
-    );
+    const { data } = await http.get(`/tasks/${taskId}/runs/${activePerfRunId.value}/metrics`);
     perfRunEntry.value = {
       run_id: data.run_id,
       device_serial: data.device_serial,
@@ -259,12 +299,17 @@ async function loadPerfMetrics() {
   }
 }
 
+let disposed = false;
+let perfSeq = 0;
+
 async function openPerfDrawer(row: any) {
   closePerfDrawer();
+  const mySeq = perfSeq;
   activePerfRunId.value = row.id;
   activePerfSerial.value = row.device_serial;
   perfDrawer.value = true;
   await loadPerfMetrics();
+  if (disposed || mySeq !== perfSeq || !perfDrawer.value) return;
   perfTimer = window.setInterval(() => {
     if (perfDrawer.value && task.value?.status === "RUNNING") {
       loadPerfMetrics();
@@ -273,6 +318,7 @@ async function openPerfDrawer(row: any) {
 }
 
 function closePerfDrawer() {
+  perfSeq += 1;
   if (perfTimer) {
     clearInterval(perfTimer);
     perfTimer = undefined;
@@ -282,6 +328,15 @@ function closePerfDrawer() {
 async function loadTask() {
   const { data } = await http.get(`/tasks/${taskId}`);
   task.value = data;
+}
+
+async function refreshAll() {
+  refreshing.value = true;
+  try {
+    await loadTask();
+  } finally {
+    refreshing.value = false;
+  }
 }
 
 async function stopWholeTask() {
@@ -314,14 +369,18 @@ function openLiveLog(row: any) {
   const token = localStorage.getItem(TOKEN_KEY) || "";
   const proto = window.location.protocol === "https:" ? "wss" : "ws";
   const url = `${proto}://${window.location.host}/ws/runs/${row.id}/logs?token=${encodeURIComponent(token)}`;
-  logWs = new WebSocket(url);
-  logWs.onopen = () => {
+  const ws = new WebSocket(url);
+  logWs = ws;
+  ws.onopen = () => {
+    if (disposed || logWs !== ws) return;
     wsConnected.value = true;
   };
-  logWs.onclose = () => {
+  ws.onclose = () => {
+    if (logWs !== ws) return;
     wsConnected.value = false;
   };
-  logWs.onmessage = async (ev) => {
+  ws.onmessage = async (ev) => {
+    if (disposed || logWs !== ws) return;
     try {
       const msg = JSON.parse(ev.data);
       if (msg.type === "run.log_chunk" && Array.isArray(msg.payload?.lines)) {
@@ -353,8 +412,23 @@ function closeLogWs() {
   wsConnected.value = false;
 }
 
+function applyRouteIntent() {
+  const runId = typeof route.query.run === "string" ? route.query.run : "";
+  const panel = typeof route.query.panel === "string" ? route.query.panel : "";
+  if (!runId || !task.value?.runs?.length) return;
+  const run =
+    task.value.runs.find((r: any) => r.id === runId) ||
+    task.value.runs.find((r: any) => r.device_serial === runId);
+  if (!run) return;
+  if (panel === "logs") {
+    openLiveLog(run);
+  }
+}
+
 onMounted(async () => {
   await loadTask();
+  if (disposed) return;
+  applyRouteIntent();
   timer = window.setInterval(() => {
     if (task.value?.status === "RUNNING") {
       loadTask();
@@ -363,6 +437,7 @@ onMounted(async () => {
 });
 
 onUnmounted(() => {
+  disposed = true;
   if (timer) clearInterval(timer);
   closePerfDrawer();
   closeLogWs();
@@ -370,17 +445,132 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-.log-terminal {
-  height: calc(100vh - 160px);
+.mh-detail {
+  min-width: 0;
+}
+
+.mh-detail-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.mh-detail-heading {
+  min-width: 0;
+}
+
+.mh-detail-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+  color: var(--ink);
+}
+
+.mh-detail-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 7px;
+  font-size: 10.5px;
+  color: var(--ink-3);
+}
+
+.mh-detail-meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.mh-detail-meta-item .mono {
+  color: var(--ink-2);
+}
+
+.mh-detail-banner {
+  margin-bottom: 12px;
+}
+
+.mh-cell-sub {
+  font-size: 10.5px;
+  color: var(--ink-3);
+}
+
+.mh-dur {
+  font-size: 10.5px;
+  color: var(--ink-2);
+}
+
+.mh-snapshot {
+  font-size: 10px;
+  color: var(--ink-2);
+}
+
+.mh-chip-list {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.mh-stamp-wrap {
+  cursor: pointer;
+}
+
+.mh-row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-wrap: wrap;
+}
+
+.mh-danger-text {
+  color: var(--crit) !important;
+}
+
+/* Live log drawer */
+.mh-log-drawer :deep(.el-drawer__body) {
+  display: flex;
+  flex-direction: column;
+  padding: 12px 16px 16px;
+}
+
+.mh-log-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 9px;
+}
+
+.mh-log-terminal {
+  flex: 1;
+  min-height: 0;
+  height: calc(100vh - 170px);
   overflow-y: auto;
-  background: #0b1120;
-  color: #e2e8f0;
-  padding: 12px 14px;
-  border-radius: 8px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 12px;
-  line-height: 1.55;
+  background: var(--trace-bg);
+  color: var(--trace-fg);
+  border: 1px solid var(--trace-border);
+  border-radius: 4px;
+  padding: 10px 12px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: 1.6;
   white-space: pre-wrap;
   word-break: break-all;
+  font-variant-numeric: tabular-nums;
+}
+
+.mh-log-waiting {
+  color: var(--trace-dim);
+}
+
+.mh-perf-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 10px;
 }
 </style>

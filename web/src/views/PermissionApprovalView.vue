@@ -1,102 +1,108 @@
 <template>
-  <div>
-    <div class="page-header">
-      <div>
-        <h2 class="page-title">权限审批</h2>
-        <p class="page-subtitle">管理账号权限分组，角色调整后立即生效</p>
+  <div class="mh-permissions">
+    <PageIntro
+      description="管理账号权限分组，角色调整后立即生效；管理员可将账号提升为管理员或降级为普通用户，降级自己会立即退出权限审批入口。"
+    >
+      <button type="button" class="mh-btn is-primary" :disabled="loading" @click="load">
+        {{ loading ? "加载中…" : "刷新" }}
+      </button>
+    </PageIntro>
+
+    <div class="mh-permission-strip">
+      <div class="mh-permission-cell">
+        <div class="mh-permission-k">总用户数</div>
+        <div class="mh-permission-v">{{ stats.total }}</div>
       </div>
-      <el-button type="primary" :loading="loading" @click="load">刷新</el-button>
+      <div class="mh-permission-cell">
+        <div class="mh-permission-k">
+          <span>管理员</span>
+          <span class="mono is-dispatch">ADMIN</span>
+        </div>
+        <div class="mh-permission-v is-dispatch">{{ stats.admins }}</div>
+      </div>
+      <div class="mh-permission-cell">
+        <div class="mh-permission-k">
+          <span>普通用户</span>
+          <span class="mono">USER</span>
+        </div>
+        <div class="mh-permission-v">{{ stats.normal }}</div>
+      </div>
     </div>
 
-    <el-row :gutter="16" class="stats-row">
-      <el-col :span="8">
-        <el-card shadow="never" class="stat-card">
-          <div class="stat-label">总用户数</div>
-          <div class="stat-value">{{ stats.total }}</div>
-        </el-card>
-      </el-col>
-      <el-col :span="8">
-        <el-card shadow="never" class="stat-card">
-          <div class="stat-label">管理员</div>
-          <div class="stat-value stat-admin">{{ stats.admins }}</div>
-        </el-card>
-      </el-col>
-      <el-col :span="8">
-        <el-card shadow="never" class="stat-card">
-          <div class="stat-label">普通用户</div>
-          <div class="stat-value">{{ stats.normal }}</div>
-        </el-card>
-      </el-col>
-    </el-row>
+    <section class="mh-panel">
+      <div class="mh-panel-head">
+        <span>账号与权限分组 · USERS ({{ users.length }})</span>
+        <span class="mh-head-meta mono">角色调整即时生效</span>
+      </div>
 
-    <el-card shadow="never">
-      <div class="filter-bar">
+      <div class="mh-permission-filter">
         <el-input
           v-model="query"
           placeholder="按用户名搜索"
           clearable
-          style="width: 240px"
+          class="mh-filter-user"
           @keyup.enter="load"
           @clear="load"
         />
-        <el-select v-model="roleFilter" style="width: 160px" @change="load">
-          <el-option label="全部" value="all" />
+        <el-select v-model="roleFilter" class="mh-filter-role" @change="load">
+          <el-option label="全部角色" value="all" />
           <el-option label="管理员" value="admin" />
           <el-option label="普通用户" value="user" />
         </el-select>
-        <el-button type="primary" :loading="loading" @click="load">查询</el-button>
+        <button type="button" class="mh-btn" :disabled="loading" @click="load">查询</button>
       </div>
 
-      <el-table :data="users" v-loading="loading" style="width: 100%">
-        <el-table-column prop="id" label="ID" width="80" />
-        <el-table-column label="用户名" min-width="200">
+      <el-table :data="users" v-loading="loading">
+        <el-table-column label="ID" width="76">
+          <template #default="{ row }"><span class="mono mh-cell-sub">{{ row.id }}</span></template>
+        </el-table-column>
+        <el-table-column label="用户名" min-width="220">
           <template #default="{ row }">
-            <span>{{ row.username }}</span>
-            <el-tag
-              v-if="isCurrentUser(row)"
-              size="small"
-              type="warning"
-              effect="plain"
-              style="margin-left: 8px"
-            >
-              当前账号
-            </el-tag>
+            <span class="mh-user-cell">
+              <span class="mh-user-initial">{{ (row.username || "?").slice(0, 1).toUpperCase() }}</span>
+              <span class="mh-cell-strong">{{ row.username }}</span>
+              <span v-if="isCurrentUser(row)" class="mh-stamp is-warn">当前账号</span>
+            </span>
           </template>
         </el-table-column>
-        <el-table-column label="当前权限分组" width="150">
+        <el-table-column label="当前权限分组" width="152">
           <template #default="{ row }">
-            <el-tag :type="row.role === 'admin' ? 'danger' : 'info'" effect="plain" size="small">
-              {{ roleLabel(row.role) }}
-            </el-tag>
+            <span class="mh-stamp" :class="row.role === 'admin' ? 'is-dispatch' : 'is-neutral'">
+              {{ row.role === "admin" ? "ADMIN" : "USER" }}
+            </span>
           </template>
         </el-table-column>
         <el-table-column label="注册时间" min-width="180">
-          <template #default="{ row }">{{ formatTime(row.created_at) }}</template>
-        </el-table-column>
-        <el-table-column label="操作" width="270" fixed="right">
           <template #default="{ row }">
-            <div class="role-actions">
-              <el-select v-model="row.draftRole" size="small" style="width: 120px">
+            <span class="mono mh-cell-sub">{{ formatTime(row.created_at) }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="260" fixed="right">
+          <template #default="{ row }">
+            <span class="mh-role-actions">
+              <el-select v-model="row.draftRole" size="small" class="mh-role-select">
                 <el-option label="管理员" value="admin" />
                 <el-option label="普通用户" value="user" />
               </el-select>
-              <el-button
-                type="primary"
-                size="small"
-                :loading="row.saving"
-                :disabled="row.draftRole === row.role"
+              <button
+                type="button"
+                class="mh-btn is-sm is-primary"
+                :disabled="row.draftRole === row.role || row.saving"
                 @click="saveRole(row)"
               >
-                保存
-              </el-button>
-            </div>
+                {{ row.saving ? "保存中…" : "保存" }}
+              </button>
+            </span>
           </template>
         </el-table-column>
         <template #empty>
-          <el-empty description="暂无匹配用户" />
+          <div class="mh-empty">
+            <div><strong>暂无匹配用户</strong></div>
+            <div>调整搜索关键字或角色筛选后重试。</div>
+          </div>
         </template>
       </el-table>
-    </el-card>
+    </section>
   </div>
 </template>
 
@@ -105,6 +111,7 @@ import { computed, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { http } from "@/api/http";
+import PageIntro from "@/components/PageIntro.vue";
 import { useAuthStore } from "@/stores/auth";
 
 type Role = "admin" | "user";
@@ -144,7 +151,7 @@ function isCurrentUser(row: UserRecord) {
 }
 
 function formatTime(value: string) {
-  if (!value) return "-";
+  if (!value) return "—";
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
 }
@@ -228,35 +235,123 @@ onMounted(load);
 </script>
 
 <style scoped>
-.stats-row {
-  margin-bottom: 16px;
+.mh-permissions {
+  min-width: 0;
 }
-.stat-card {
-  border-radius: 10px;
+
+.mh-permission-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--surface);
+  margin-bottom: 12px;
 }
-.stat-label {
-  font-size: 13px;
-  color: var(--text-muted);
+
+.mh-permission-cell {
+  padding: 10px 12px;
+  border-right: 1px solid var(--rule);
 }
-.stat-value {
-  margin-top: 8px;
-  font-size: 28px;
-  font-weight: 700;
-  line-height: 1.1;
+
+.mh-permission-cell:last-child {
+  border-right: none;
 }
-.stat-admin {
-  color: #dc2626;
-}
-.filter-bar {
+
+.mh-permission-k {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 16px;
-  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 10.5px;
+  color: var(--ink-3);
 }
-.role-actions {
+
+.mh-permission-k .mono {
+  font-size: 8.5px;
+  letter-spacing: 0.04em;
+}
+
+.mh-permission-k .is-dispatch {
+  color: var(--dispatch);
+}
+
+.mh-permission-v {
+  margin-top: 4px;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.mh-permission-v.is-dispatch {
+  color: var(--dispatch);
+}
+
+.mh-permission-filter {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--rule);
+  background: var(--surface-tint);
+}
+
+.mh-filter-user {
+  width: 232px;
+}
+
+.mh-filter-role {
+  width: 150px;
+}
+
+.mh-cell-strong {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.mh-cell-sub {
+  font-size: 10px;
+  color: var(--ink-3);
+}
+
+.mh-user-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.mh-user-initial {
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 3px;
+  background: var(--surface-tint);
+  border: 1px solid var(--rule);
+  color: var(--ink-2);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.mh-role-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mh-role-select {
+  width: 118px;
+}
+
+@media (max-width: 640px) {
+  .mh-filter-user,
+  .mh-filter-role {
+    width: 100%;
+  }
 }
 </style>

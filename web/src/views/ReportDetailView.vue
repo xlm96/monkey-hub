@@ -1,22 +1,34 @@
 <template>
-  <div>
-    <div class="page-header">
-      <div>
-        <h2 class="page-title">
+  <div class="mh-report">
+    <div class="mh-report-head">
+      <div class="mh-report-heading">
+        <h2 class="mh-report-title">
           稳定性压测报告<template v-if="report"> · {{ report.task.name }}</template>
         </h2>
-        <p v-if="report" class="page-subtitle">
-          状态：<el-tag :type="statusTagType(report.task.status)" size="small">{{ report.task.status }}</el-tag>
-          · 压测时长：<span class="mono">{{ formatDuration(report.task.duration_sec) }}</span>
-          · 包名：<span class="mono">{{ report.task.package_name || "整机" }}</span>
-        </p>
+        <div v-if="report" class="mh-report-meta">
+          <StatusStamp :status="report.task.status" size="lg" />
+          <span class="mh-report-meta-item">
+            压测时长 <span class="mono">{{ formatDuration(report.task.duration_sec) }}</span>
+          </span>
+          <span class="mh-report-meta-item">
+            包名 <span class="mono">{{ report.task.package_name || "整机" }}</span>
+          </span>
+          <span class="mh-report-meta-item">
+            引擎 <span class="mono">{{ report.task.engine_type }}</span>
+          </span>
+          <span class="mh-report-meta-item mono">{{ shortId(taskId) }}</span>
+        </div>
       </div>
-      <div style="display: flex; gap: 10px; align-items: center">
-        <el-button @click="goBack">
-          <el-icon><ArrowLeft /></el-icon>
+      <div class="mh-page-actions">
+        <button type="button" class="mh-btn" @click="goBack">
+          <svg viewBox="0 0 12 12" width="11" height="11" fill="none" aria-hidden="true">
+            <path d="M7.5 2.2L3.7 6L7.5 9.8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
           <span>返回上一级</span>
-        </el-button>
-        <el-button type="primary" plain @click="$router.push(`/tasks/${taskId}`)">查看任务监控</el-button>
+        </button>
+        <button type="button" class="mh-btn" @click="$router.push(`/tasks/${taskId}`)">
+          查看任务监控
+        </button>
         <el-dropdown
           v-if="report"
           split-button
@@ -25,9 +37,11 @@
           @click="downloadReport('html')"
           @command="(cmd: 'html' | 'zip' | 'json') => downloadReport(cmd)"
         >
-          <span style="display: inline-flex; align-items: center; gap: 5px">
-            <el-icon><Download /></el-icon>
-            <span>{{ downloading ? "导出中..." : "下载报告" }}</span>
+          <span class="mh-download-label">
+            <svg viewBox="0 0 12 12" width="11" height="11" fill="none" aria-hidden="true">
+              <path d="M6 2V7.5M6 7.5L3.8 5.3M6 7.5L8.2 5.3M2.5 9.5H9.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span>{{ downloading ? "导出中…" : "下载报告" }}</span>
           </span>
           <template #dropdown>
             <el-dropdown-menu>
@@ -40,158 +54,219 @@
       </div>
     </div>
 
-    <div v-if="report">
+    <div v-if="report" class="mh-report-body">
+      <div v-if="failedRuns.length > 0" class="mh-banner mh-report-banner">
+        <span>
+          共有 <strong class="mono">{{ failedRuns.length }}</strong> 台设备执行失败：{{ failedRuns[0].device_serial }} ·
+          {{ firstErrorLine(failedRuns[0].error_msg) }}
+        </span>
+        <button type="button" class="mh-btn is-sm is-danger" @click="openAllFailures">查看失败原因</button>
+      </div>
 
-    <el-alert
-      v-if="failedRuns.length > 0"
-      type="error"
-      show-icon
-      :closable="false"
-      style="margin-bottom: 16px"
-    >
-      <template #title>
-        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap">
-          <span>共有 {{ failedRuns.length }} 台设备执行失败：{{ failedRuns[0].device_serial }} · {{ firstErrorLine(failedRuns[0].error_msg) }}</span>
-          <el-button size="small" type="danger" plain @click="openAllFailures">查看失败原因</el-button>
+      <section class="mh-report-strip" aria-label="报告摘要">
+        <div class="mh-report-cell">
+          <div class="mh-report-k">参测设备</div>
+          <div class="mh-report-v">{{ report.summary.total_devices }}</div>
         </div>
-      </template>
-    </el-alert>
+        <div class="mh-report-cell">
+          <div class="mh-report-k">
+            <span>正常完成</span>
+            <span class="mono is-ok">{{ report.summary.completed_devices }} / {{ report.summary.total_devices }}</span>
+          </div>
+          <div class="mh-report-v is-ok">{{ report.summary.completed_devices }}</div>
+        </div>
+        <div class="mh-report-cell">
+          <div class="mh-report-k">
+            <span>Java Crash</span>
+            <span class="mono is-crit">JAVA</span>
+          </div>
+          <div class="mh-report-v is-crit">{{ report.summary.total_crash }}</div>
+        </div>
+        <div class="mh-report-cell">
+          <div class="mh-report-k">
+            <span>ANR</span>
+            <span class="mono is-warn">TIMEOUT</span>
+          </div>
+          <div class="mh-report-v is-warn">{{ report.summary.total_anr }}</div>
+        </div>
+        <div class="mh-report-cell">
+          <div class="mh-report-k">
+            <span>Native Crash</span>
+            <span class="mono is-crit">NATIVE</span>
+          </div>
+          <div class="mh-report-v is-crit">{{ report.summary.total_native_crash }}</div>
+        </div>
+        <div class="mh-report-cell">
+          <div class="mh-report-k">
+            <span>指纹归并问题</span>
+            <span class="mono">MD5 DEDUP</span>
+          </div>
+          <div class="mh-report-v is-dispatch">{{ report.summary.unique_issue_count }}</div>
+        </div>
+      </section>
 
-    <el-row :gutter="16" style="margin-bottom: 18px">
-      <el-col :span="4">
-        <el-card shadow="never"><div class="kpi-l">参测设备</div><div class="kpi-v">{{ report.summary.total_devices }}</div></el-card>
-      </el-col>
-      <el-col :span="4">
-        <el-card shadow="never"><div class="kpi-l">正常完成</div><div class="kpi-v" style="color: #16a34a">{{ report.summary.completed_devices }}</div></el-card>
-      </el-col>
-      <el-col :span="4">
-        <el-card shadow="never"><div class="kpi-l">Java Crash</div><div class="kpi-v" style="color: #dc2626">{{ report.summary.total_crash }}</div></el-card>
-      </el-col>
-      <el-col :span="4">
-        <el-card shadow="never"><div class="kpi-l">ANR</div><div class="kpi-v" style="color: #d97706">{{ report.summary.total_anr }}</div></el-card>
-      </el-col>
-      <el-col :span="4">
-        <el-card shadow="never"><div class="kpi-l">Native Crash</div><div class="kpi-v" style="color: #9333ea">{{ report.summary.total_native_crash }}</div></el-card>
-      </el-col>
-      <el-col :span="4">
-        <el-card shadow="never"><div class="kpi-l">指纹归并问题数</div><div class="kpi-v" style="color: #2563eb">{{ report.summary.unique_issue_count }}</div></el-card>
-      </el-col>
-    </el-row>
+      <section class="mh-panel">
+        <div class="mh-panel-head">
+          <span>性能监控曲线与异常联动 · CPU / PSS / 温度 / 电量</span>
+          <span class="mh-head-meta">采样点与 Crash/ANR 时间轴联动</span>
+        </div>
+        <div class="mh-panel-body">
+          <PerfChartsPanel :runs="report.device_runs" />
+        </div>
+      </section>
 
-    <el-card shadow="never" style="margin-bottom: 18px">
-      <template #header>性能监控曲线与异常联动 (CPU / 内存 PSS / 温度 / 电量)</template>
-      <PerfChartsPanel :runs="report.device_runs" />
-    </el-card>
-
-    <el-card shadow="never" style="margin-bottom: 18px">
-      <template #header>聚合异常问题列表 (按堆栈 MD5 指纹自动去重)</template>
-      <el-table :data="report.aggregated_issues" v-if="report.aggregated_issues.length > 0">
-        <el-table-column type="expand">
-          <template #default="{ row }">
-            <div style="padding: 10px 18px">
-              <div style="font-weight: 600; margin-bottom: 6px">异常堆栈</div>
-              <pre class="trace-box">{{ row.sample_stack_trace }}</pre>
-              <div v-if="row.sample_screenshot_url" style="margin-top: 12px">
-                <div style="font-weight: 600; margin-bottom: 6px">崩时现场截图</div>
-                <img
-                  :src="`${row.sample_screenshot_url}?token=${encodeURIComponent(token)}`"
-                  alt="crash screenshot"
-                  style="max-height: 360px; border-radius: 8px; border: 1px solid var(--border-subtle)"
-                />
+      <section class="mh-panel">
+        <div class="mh-panel-head">
+          <span>聚合异常问题列表 · 按堆栈 MD5 指纹自动去重</span>
+          <span class="mh-head-meta mono">{{ report.aggregated_issues.length }} FINGERPRINTS</span>
+        </div>
+        <el-table v-if="report.aggregated_issues.length > 0" :data="report.aggregated_issues">
+          <el-table-column type="expand">
+            <template #default="{ row }">
+              <div class="mh-issue-expand">
+                <div class="mh-issue-section">
+                  <div class="mh-issue-section-title">异常堆栈</div>
+                  <pre class="mh-trace mh-issue-trace">{{ row.sample_stack_trace || "未上报堆栈" }}</pre>
+                </div>
+                <div v-if="row.sample_screenshot_url" class="mh-issue-section">
+                  <div class="mh-issue-section-title">崩时现场截图</div>
+                  <img
+                    :src="`${row.sample_screenshot_url}?token=${encodeURIComponent(token)}`"
+                    alt="crash screenshot"
+                    class="mh-issue-shot"
+                  />
+                </div>
+                <div class="mh-issue-section">
+                  <div class="mh-issue-section-title">Logcat 上下文</div>
+                  <pre class="mh-trace mh-issue-trace">{{ row.sample_log_excerpt || "未上报 logcat 摘要" }}</pre>
+                </div>
               </div>
-              <div style="font-weight: 600; margin: 12px 0 6px">Logcat 上下文</div>
-              <pre class="trace-box">{{ row.sample_log_excerpt }}</pre>
-            </div>
-          </template>
-        </el-table-column>
-        <el-table-column prop="issue_type" label="类型" width="130">
-          <template #default="{ row }">
-            <el-tag :type="row.issue_type === 'ANR' ? 'warning' : 'danger'" size="small">{{ row.issue_type }}</el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column prop="count" label="发生次数" width="100" />
-        <el-table-column prop="summary" label="异常摘要" min-width="260" />
-        <el-table-column label="影响设备" min-width="170">
-          <template #default="{ row }">
-            <el-tag v-for="s in row.affected_devices" :key="s" size="small" effect="plain" style="margin-right: 4px">{{ s }}</el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column prop="fingerprint" label="指纹" width="150">
-          <template #default="{ row }"><span class="mono">{{ row.fingerprint }}</span></template>
-        </el-table-column>
-      </el-table>
-      <el-empty v-else description="本次压测未捕获到 Crash 或 ANR，表现稳定" />
-    </el-card>
+            </template>
+          </el-table-column>
+          <el-table-column label="类型" width="132">
+            <template #default="{ row }"><StatusStamp :status="row.issue_type" /></template>
+          </el-table-column>
+          <el-table-column label="发生次数" width="100">
+            <template #default="{ row }"><span class="mono">{{ row.count }}</span></template>
+          </el-table-column>
+          <el-table-column prop="summary" label="异常摘要" min-width="280" />
+          <el-table-column label="影响设备" min-width="190">
+            <template #default="{ row }">
+              <span class="mh-chip-list">
+                <span v-for="s in row.affected_devices" :key="s" class="mh-chip mono">{{ s }}</span>
+              </span>
+            </template>
+          </el-table-column>
+          <el-table-column label="首次 / 最近" width="168">
+            <template #default="{ row }">
+              <div class="mono mh-cell-sub">{{ formatTime(row.first_seen) }}</div>
+              <div class="mono mh-cell-sub">{{ formatTime(row.last_seen) }}</div>
+            </template>
+          </el-table-column>
+          <el-table-column label="指纹" width="132">
+            <template #default="{ row }">
+              <span class="mono mh-cell-sub" :title="row.fingerprint">{{ row.fingerprint }}</span>
+            </template>
+          </el-table-column>
+        </el-table>
+        <div v-else class="mh-empty">
+          <div><strong>本次压测未捕获到 Crash 或 ANR</strong></div>
+          <div>所有设备表现稳定，可导出报告存档。</div>
+        </div>
+      </section>
 
-    <el-card shadow="never">
-      <template #header>单设备执行明细与日志下载</template>
-      <el-table :data="report.device_runs">
-        <el-table-column prop="device_serial" label="设备 Serial" min-width="150">
-          <template #default="{ row }"><span class="mono">{{ row.device_serial }}</span></template>
-        </el-table-column>
-        <el-table-column prop="device_model" label="机型" min-width="140" />
-        <el-table-column prop="status" label="状态" width="120">
-          <template #default="{ row }">
-            <el-tooltip v-if="row.error_msg" :content="firstErrorLine(row.error_msg)" placement="top">
-              <el-tag :type="statusTagType(row.status)" size="small" style="cursor: pointer" @click="openRunFailure(row)">
-                {{ row.status }}
-              </el-tag>
-            </el-tooltip>
-            <el-tag v-else :type="statusTagType(row.status)" size="small">{{ row.status }}</el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column label="耗时" width="110">
-          <template #default="{ row }">{{ formatDuration(row.duration_sec) }}</template>
-        </el-table-column>
-        <el-table-column label="复现 Seed" width="140">
-          <template #default="{ row }">
-            <span class="mono">{{ row.seed_used }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="Crash / ANR / Native" width="160">
-          <template #default="{ row }">{{ row.crash_count }} / {{ row.anr_count }} / {{ row.native_crash_count }}</template>
-        </el-table-column>
-        <el-table-column label="平均CPU / 峰值PSS / 最高温" min-width="190">
-          <template #default="{ row }">
-            <span class="mono" style="font-size: 12px">
-              {{ row.perf_summary?.avg_cpu_pct ?? "-" }}% /
-              {{ row.perf_summary?.max_pss_mb ?? "-" }} MB /
-              {{ row.perf_summary?.max_temp_c ?? "-" }} ℃
-            </span>
-          </template>
-        </el-table-column>
-        <el-table-column label="原始日志与诊断" width="235" fixed="right">
-          <template #default="{ row }">
-            <el-button
-              v-if="row.status === 'FAILED' || row.error_msg"
-              link
-              type="danger"
-              style="margin-right: 8px"
-              @click="openRunFailure(row)"
-            >
-              失败原因
-            </el-button>
-            <a
-              v-if="row.has_monkey_log"
-              :href="`/api/files/runs/${row.run_id}/logs/monkey?token=${encodeURIComponent(token)}`"
-              target="_blank"
-              style="margin-right: 10px"
-            >
-              Monkey日志
-            </a>
-            <a
-              v-if="row.has_logcat_log"
-              :href="`/api/files/runs/${row.run_id}/logs/logcat?token=${encodeURIComponent(token)}`"
-              target="_blank"
-            >
-              Logcat日志
-            </a>
-            <span v-if="!row.has_monkey_log && !row.has_logcat_log && !row.error_msg && row.status !== 'FAILED'" style="color: var(--text-muted)">暂无</span>
-          </template>
-        </el-table-column>
-      </el-table>
-    </el-card>
+      <section class="mh-panel">
+        <div class="mh-panel-head">
+          <span>单设备执行明细与日志下载</span>
+          <span class="mh-head-meta mono">{{ report.device_runs.length }} RUNS</span>
+        </div>
+        <el-table :data="report.device_runs">
+          <el-table-column label="设备 Serial" min-width="160">
+            <template #default="{ row }"><span class="mono">{{ row.device_serial }}</span></template>
+          </el-table-column>
+          <el-table-column label="机型 / 系统" min-width="160">
+            <template #default="{ row }">
+              <div class="mh-cell-strong">{{ row.device_model || "—" }}</div>
+              <div class="mono mh-cell-sub">{{ row.android_version ? `Android ${row.android_version}` : "Android —" }}</div>
+            </template>
+          </el-table-column>
+          <el-table-column label="状态" width="112">
+            <template #default="{ row }">
+              <el-tooltip v-if="row.error_msg" :content="firstErrorLine(row.error_msg)" placement="top">
+                <span class="mh-stamp-wrap" @click="openRunFailure(row)">
+                  <StatusStamp :status="row.status" />
+                </span>
+              </el-tooltip>
+              <StatusStamp v-else :status="row.status" />
+            </template>
+          </el-table-column>
+          <el-table-column label="耗时" width="104">
+            <template #default="{ row }">
+              <span class="mono mh-cell-sub">{{ formatDuration(row.duration_sec) }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="复现 Seed" width="116">
+            <template #default="{ row }"><span class="mono mh-cell-sub">{{ row.seed_used ?? "—" }}</span></template>
+          </el-table-column>
+          <el-table-column label="Crash / ANR / Native" width="168">
+            <template #default="{ row }">
+              <span class="mh-chip-list">
+                <span class="mh-stamp is-crit">{{ row.crash_count }}</span>
+                <span class="mh-stamp is-warn">{{ row.anr_count }}</span>
+                <span class="mh-stamp is-crit">{{ row.native_crash_count }}</span>
+              </span>
+            </template>
+          </el-table-column>
+          <el-table-column label="平均 CPU / 峰值 PSS / 最高温" min-width="200">
+            <template #default="{ row }">
+              <span class="mono mh-cell-sub">
+                {{ row.perf_summary?.avg_cpu_pct ?? "—" }}% /
+                {{ row.perf_summary?.max_pss_mb ?? "—" }} MB /
+                {{ row.perf_summary?.max_temp_c ?? "—" }} ℃
+              </span>
+            </template>
+          </el-table-column>
+          <el-table-column label="原始日志与诊断" width="240" fixed="right">
+            <template #default="{ row }">
+              <span class="mh-row-actions">
+                <button
+                  v-if="row.status === 'FAILED' || row.error_msg"
+                  type="button"
+                  class="mh-btn is-sm is-ghost mh-danger-text"
+                  @click="openRunFailure(row)"
+                >
+                  失败原因
+                </button>
+                <a
+                  v-if="row.has_monkey_log"
+                  :href="`/api/files/runs/${row.run_id}/logs/monkey?token=${encodeURIComponent(token)}`"
+                  target="_blank"
+                  class="mh-log-link"
+                >
+                  Monkey日志
+                </a>
+                <a
+                  v-if="row.has_logcat_log"
+                  :href="`/api/files/runs/${row.run_id}/logs/logcat?token=${encodeURIComponent(token)}`"
+                  target="_blank"
+                  class="mh-log-link"
+                >
+                  Logcat日志
+                </a>
+                <span
+                  v-if="!row.has_monkey_log && !row.has_logcat_log && !row.error_msg && row.status !== 'FAILED'"
+                  class="mh-muted"
+                >
+                  暂无
+                </span>
+              </span>
+            </template>
+          </el-table-column>
+        </el-table>
+      </section>
     </div>
+
+    <div v-else class="mh-report-loading">正在加载测试报告…</div>
 
     <FailureReasonDialog
       v-model="failureDialogVisible"
@@ -206,9 +281,12 @@ import { computed, onMounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { ElMessage } from "element-plus";
 import { http, TOKEN_KEY } from "@/api/http";
-import FailureReasonDialog, { type FailureReasonItem } from "@/components/FailureReasonDialog.vue";
+import StatusStamp from "@/components/StatusStamp.vue";
+import FailureReasonDialog, {
+  type FailureReasonItem,
+} from "@/components/FailureReasonDialog.vue";
 import PerfChartsPanel from "@/components/PerfChartsPanel.vue";
-import { formatDuration, statusTagType } from "@/types/monkey";
+import { formatDuration } from "@/types/monkey";
 
 const route = useRoute();
 const router = useRouter();
@@ -225,6 +303,16 @@ const failedRuns = computed(() =>
     (r: any) => r.status === "FAILED" || (r.error_msg && r.error_msg.trim())
   )
 );
+
+function shortId(id: string) {
+  return (id || "").slice(0, 8);
+}
+
+function formatTime(value?: string | null) {
+  if (!value) return "—";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString();
+}
 
 function firstErrorLine(msg?: string | null): string {
   const txt = (msg || "").trim();
@@ -307,23 +395,239 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.kpi-l {
-  font-size: 12.5px;
-  color: var(--text-muted);
-  margin-bottom: 6px;
+.mh-report {
+  min-width: 0;
 }
-.kpi-v {
-  font-size: 24px;
-  font-weight: 700;
+
+.mh-report-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
 }
-.trace-box {
-  background: #0f172a;
-  color: #e2e8f0;
-  padding: 10px 12px;
-  border-radius: 6px;
-  font-size: 12px;
-  max-height: 280px;
-  overflow: auto;
+
+.mh-report-heading {
+  min-width: 0;
+}
+
+.mh-report-title {
   margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+  color: var(--ink);
+}
+
+.mh-report-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 7px;
+  font-size: 10.5px;
+  color: var(--ink-3);
+}
+
+.mh-report-meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.mh-report-meta-item .mono {
+  color: var(--ink-2);
+}
+
+.mh-download-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.mh-report-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mh-report-banner {
+  margin-bottom: 0;
+}
+
+/* Unboxed six-column report strip */
+.mh-report-strip {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.mh-report-cell {
+  padding: 9px 12px;
+  border-right: 1px solid var(--rule);
+  min-width: 0;
+}
+
+.mh-report-cell:last-child {
+  border-right: none;
+}
+
+.mh-report-k {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 10px;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+.mh-report-k .mono {
+  font-size: 8.5px;
+  letter-spacing: 0.03em;
+}
+
+.mh-report-k .is-ok {
+  color: var(--ok);
+}
+.mh-report-k .is-warn {
+  color: var(--warn);
+}
+.mh-report-k .is-crit {
+  color: var(--crit);
+}
+
+.mh-report-v {
+  margin-top: 5px;
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.mh-report-v.is-ok {
+  color: var(--ok);
+}
+.mh-report-v.is-warn {
+  color: var(--warn);
+}
+.mh-report-v.is-crit {
+  color: var(--crit);
+}
+.mh-report-v.is-dispatch {
+  color: var(--dispatch);
+}
+
+.mh-cell-strong {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.mh-cell-sub {
+  font-size: 9.5px;
+  color: var(--ink-3);
+}
+
+.mh-chip-list {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.mh-stamp-wrap {
+  cursor: pointer;
+}
+
+.mh-row-actions {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mh-danger-text {
+  color: var(--crit) !important;
+}
+
+.mh-log-link {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--dispatch);
+  text-decoration: none;
+}
+
+.mh-log-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.mh-issue-expand {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 10px 16px 14px;
+}
+
+.mh-issue-section-title {
+  margin-bottom: 5px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+.mh-issue-trace {
+  margin: 0;
+  max-height: 260px;
+  overflow: auto;
+  font-size: 10px;
+}
+
+.mh-issue-shot {
+  max-height: 360px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+}
+
+.mh-report-loading {
+  padding: 30px 0;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--ink-3);
+}
+
+@media (max-width: 1100px) {
+  .mh-report-strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .mh-report-cell:nth-child(3n) {
+    border-right: none;
+  }
+  .mh-report-cell:nth-child(-n + 3) {
+    border-bottom: 1px solid var(--rule);
+  }
+}
+
+@media (max-width: 640px) {
+  .mh-report-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mh-report-cell:nth-child(3n) {
+    border-right: 1px solid var(--rule);
+  }
+  .mh-report-cell:nth-child(2n),
+  .mh-report-cell:last-child {
+    border-right: none;
+  }
+  .mh-report-cell:nth-child(-n + 4) {
+    border-bottom: 1px solid var(--rule);
+  }
 }
 </style>
