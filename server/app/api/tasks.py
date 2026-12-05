@@ -1,5 +1,8 @@
+import io
 import json
+import zipfile
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any, Literal, Optional
 from urllib.parse import quote
 
@@ -27,6 +30,7 @@ from ..services.task_service import (
     compute_run_duration_sec,
     compute_task_duration_sec,
     create_and_dispatch_task,
+    delete_tasks,
     get_run_metrics,
     stop_run,
     stop_task,
@@ -48,6 +52,15 @@ class CreateTaskRequest(BaseModel):
     devices: list[DeviceTargetInput]
     apk_id: Optional[str] = None
     notify_config: Optional[dict[str, Any]] = None
+
+
+class BatchTaskIdsRequest(BaseModel):
+    task_ids: list[str] = Field(..., min_length=1)
+
+
+class BatchDownloadRequest(BaseModel):
+    task_ids: list[str] = Field(..., min_length=1)
+    format: Literal["html", "zip", "json"] = "html"
 
 
 def _to_utc_naive(dt: datetime) -> datetime:
@@ -253,22 +266,19 @@ async def api_get_run_metrics(
     return await get_run_metrics(db, task_id, run_id)
 
 
-@router.get("/{task_id}/report/download")
-async def download_task_report(
+async def _build_report_export(
+    db: AsyncSession,
     task_id: str,
-    format: Literal["html", "zip", "json"] = Query(default="html"),
-    db: AsyncSession = Depends(get_db),
-    _: dict = Depends(get_current_user_header_or_query),
-):
+    fmt: Literal["html", "zip", "json"],
+    storage_dir: Path,
+) -> tuple[bytes, str, str]:
     report = await build_task_report(db, task_id)
-    storage_dir = settings.storage_path()
     safe_name = sanitize_filename_part(report["task"]["name"])
 
-    if format == "json":
+    if fmt == "json":
         content = json.dumps(report, ensure_ascii=False, indent=2, default=str).encode("utf-8")
-        media_type = "application/json; charset=utf-8"
-        filename = f"稳定性压测报告_{safe_name}_{task_id}.json"
-    elif format == "zip":
+        return content, "application/json; charset=utf-8", f"稳定性压测报告_{safe_name}_{task_id}.json"
+    if fmt == "zip":
         runs_res = await db.execute(
             select(TaskDeviceRun).where(TaskDeviceRun.task_id == task_id)
         )
@@ -277,13 +287,71 @@ async def download_task_report(
             for r in runs_res.scalars().all()
         ]
         content = build_zip_report(report, storage_dir, run_artifacts)
-        media_type = "application/zip"
-        filename = f"稳定性压测报告_{safe_name}_{task_id}.zip"
-    else:
-        content = render_html_report(report, storage_dir).encode("utf-8")
-        media_type = "text/html; charset=utf-8"
-        filename = f"稳定性压测报告_{safe_name}_{task_id}.html"
+        return content, "application/zip", f"稳定性压测报告_{safe_name}_{task_id}.zip"
 
+    content = render_html_report(report, storage_dir).encode("utf-8")
+    return content, "text/html; charset=utf-8", f"稳定性压测报告_{safe_name}_{task_id}.html"
+
+
+@router.post("/batch-delete")
+async def batch_delete_tasks(
+    body: BatchTaskIdsRequest,
+    db: AsyncSession = Depends(get_db),
+    _: dict = Depends(get_current_user_payload),
+):
+    deleted_ids = await delete_tasks(db, body.task_ids, settings.storage_path())
+    return {"deleted_count": len(deleted_ids), "deleted_ids": deleted_ids}
+
+
+@router.delete("/{task_id}")
+async def delete_single_task(
+    task_id: str,
+    db: AsyncSession = Depends(get_db),
+    _: dict = Depends(get_current_user_payload),
+):
+    deleted_ids = await delete_tasks(db, [task_id], settings.storage_path())
+    return {"deleted_count": len(deleted_ids), "deleted_ids": deleted_ids}
+
+
+@router.post("/batch-download")
+async def batch_download_reports(
+    body: BatchDownloadRequest,
+    db: AsyncSession = Depends(get_db),
+    _: dict = Depends(get_current_user_payload),
+):
+    unique_ids = list(dict.fromkeys(tid.strip() for tid in body.task_ids if tid and tid.strip()))
+    if not unique_ids:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="请选择要下载的任务")
+
+    storage_dir = settings.storage_path()
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        for tid in unique_ids:
+            content, _, filename = await _build_report_export(db, tid, body.format, storage_dir)
+            zf.writestr(filename, content)
+
+    ts_label = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
+    archive_name = f"稳定性压测报告批量导出_{ts_label}.zip"
+    encoded_name = quote(archive_name)
+    return Response(
+        content=buf.getvalue(),
+        media_type="application/zip",
+        headers={
+            "Content-Disposition": f"attachment; filename=\"reports_batch.zip\"; filename*=UTF-8''{encoded_name}"
+        },
+    )
+
+
+@router.get("/{task_id}/report/download")
+async def download_task_report(
+    task_id: str,
+    format: Literal["html", "zip", "json"] = Query(default="html"),
+    db: AsyncSession = Depends(get_db),
+    _: dict = Depends(get_current_user_header_or_query),
+):
+    content, media_type, filename = await _build_report_export(
+        db, task_id, format, settings.storage_path()
+    )
     encoded_name = quote(filename)
     return Response(
         content=content,

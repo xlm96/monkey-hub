@@ -1,11 +1,14 @@
+import shutil
 import time
 import uuid
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any, Optional
 
 from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from shared.protocol.config_schema import (
     MonkeyConfig,
@@ -597,3 +600,44 @@ async def get_run_metrics(db: AsyncSession, task_id: str, run_id: str) -> dict[s
             for ev in issues
         ],
     }
+
+
+async def delete_tasks(
+    db: AsyncSession,
+    task_ids: list[str],
+    storage_dir: Path,
+) -> list[str]:
+    """Delete finished/stopped tasks, their DB children, and run storage folders."""
+    unique_ids = list(dict.fromkeys(tid.strip() for tid in task_ids if tid and tid.strip()))
+    if not unique_ids:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="请选择要删除的任务")
+
+    res = await db.execute(
+        select(StressTask)
+        .options(selectinload(StressTask.runs))
+        .where(StressTask.id.in_(unique_ids))
+    )
+    tasks = list(res.scalars().all())
+    if not tasks:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="未找到可删除的压测任务")
+
+    for t in tasks:
+        if t.status == TaskStatus.RUNNING.value or any(
+            r.status in ACTIVE_RUN_STATUSES for r in t.runs
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"任务「{t.name}」正在运行中，请先停止后再删除",
+            )
+
+    run_dirs = [storage_dir / "runs" / r.id for t in tasks for r in t.runs]
+    deleted_ids = [t.id for t in tasks]
+    for t in tasks:
+        await db.delete(t)
+    await db.commit()
+
+    for run_dir in run_dirs:
+        if run_dir.is_dir():
+            shutil.rmtree(run_dir, ignore_errors=True)
+
+    return deleted_ids

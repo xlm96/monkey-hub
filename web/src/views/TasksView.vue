@@ -55,12 +55,52 @@
     <section class="mh-panel">
       <div class="mh-panel-head">
         <span>压测任务 · RUNS ({{ tasks.length }})</span>
-        <span class="mh-head-meta mono">
+        <div v-if="selectedTasks.length > 0" class="mh-batch-actions">
+          <span class="mh-batch-count mono">已选 {{ selectedTasks.length }} 项</span>
+          <button type="button" class="mh-btn is-sm" @click="markSelectedRead">
+            已读
+          </button>
+          <el-dropdown
+            split-button
+            size="small"
+            :disabled="batchDownloading"
+            @click="downloadSelectedReports('html')"
+            @command="(cmd: 'html' | 'zip' | 'json') => downloadSelectedReports(cmd)"
+          >
+            <span>{{ batchDownloading ? "导出中…" : "下载" }}</span>
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item command="html">下载 HTML 报告 (.html)</el-dropdown-item>
+                <el-dropdown-item command="zip">下载完整归档 (.zip)</el-dropdown-item>
+                <el-dropdown-item command="json">下载 JSON 数据 (.json)</el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
+          <button
+            type="button"
+            class="mh-btn is-sm is-danger"
+            :disabled="batchDeleting"
+            @click="deleteSelectedTasks"
+          >
+            {{ batchDeleting ? "删除中…" : "删除" }}
+          </button>
+          <button type="button" class="mh-btn is-sm is-ghost" @click="clearSelection">
+            取消
+          </button>
+        </div>
+        <span v-else class="mh-head-meta mono">
           {{ runningCount }} RUNNING · {{ issueTaskCount }} WITH ISSUES
         </span>
       </div>
 
-      <el-table :data="tasks" v-loading="loading">
+      <el-table
+        ref="tableRef"
+        :data="tasks"
+        row-key="id"
+        v-loading="loading"
+        @selection-change="onSelectionChange"
+      >
+        <el-table-column type="selection" width="46" :reserve-selection="true" />
         <el-table-column label="任务名称" min-width="180" show-overflow-tooltip>
           <template #default="{ row }">
             <div class="mh-task-cell">
@@ -183,7 +223,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, reactive, ref } from "vue";
 import { useRouter } from "vue-router";
-import { ElMessage } from "element-plus";
+import { ElMessage, ElMessageBox, type TableInstance } from "element-plus";
 import { http } from "@/api/http";
 import PageIntro from "@/components/PageIntro.vue";
 import StatusStamp from "@/components/StatusStamp.vue";
@@ -197,6 +237,10 @@ const router = useRouter();
 const taskAlerts = useTaskAlertsStore();
 const loading = ref(false);
 const tasks = ref<any[]>([]);
+const tableRef = ref<TableInstance>();
+const selectedTasks = ref<any[]>([]);
+const batchDownloading = ref(false);
+const batchDeleting = ref(false);
 
 const failureDialogVisible = ref(false);
 const failureTaskName = ref("");
@@ -291,6 +335,119 @@ function openReport(row: any) {
 function openMonitor(row: any) {
   markRowSeen(row);
   router.push(`/tasks/${row.id}`);
+}
+
+function onSelectionChange(rows: any[]) {
+  selectedTasks.value = rows;
+}
+
+function clearSelection() {
+  tableRef.value?.clearSelection();
+  selectedTasks.value = [];
+}
+
+function markSelectedRead() {
+  if (selectedTasks.value.length === 0) return;
+  let unreadHit = 0;
+  for (const row of selectedTasks.value) {
+    if (taskAlerts.hasUnreadIssue(row)) {
+      unreadHit += 1;
+    }
+    taskAlerts.markTaskSeenFromTask(row);
+  }
+  clearSelection();
+  ElMessage.success(
+    unreadHit > 0 ? `已将 ${unreadHit} 个异常任务标记为已读` : "所选任务已标记为已读"
+  );
+}
+
+function extractFilename(disposition: string | undefined, fallback: string): string {
+  if (!disposition) return fallback;
+  const utf8Match = /filename\*=UTF-8''([^;]+)/i.exec(disposition);
+  if (utf8Match?.[1]) {
+    try {
+      return decodeURIComponent(utf8Match[1]);
+    } catch {
+      return fallback;
+    }
+  }
+  const asciiMatch = /filename="?([^";]+)"?/i.exec(disposition);
+  return asciiMatch?.[1] || fallback;
+}
+
+async function downloadSelectedReports(format: "html" | "zip" | "json" = "html") {
+  if (selectedTasks.value.length === 0 || batchDownloading.value) return;
+  batchDownloading.value = true;
+  try {
+    const taskIds = selectedTasks.value.map((t) => t.id);
+    const resp =
+      taskIds.length === 1
+        ? await http.get(`/tasks/${taskIds[0]}/report/download`, {
+            params: { format },
+            responseType: "blob",
+          })
+        : await http.post(
+            "/tasks/batch-download",
+            { task_ids: taskIds, format },
+            { responseType: "blob" }
+          );
+    const fallbackName =
+      taskIds.length === 1
+        ? `稳定性压测报告_${taskIds[0]}.${format}`
+        : `稳定性压测报告批量导出.zip`;
+    const filename = extractFilename(resp.headers["content-disposition"], fallbackName);
+    const blobUrl = URL.createObjectURL(new Blob([resp.data]));
+    const link = document.createElement("a");
+    link.href = blobUrl;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(blobUrl);
+    ElMessage.success(`报告已开始下载：${filename}`);
+  } catch (err: any) {
+    ElMessage.error(err?.response?.data?.detail || "批量下载报告失败");
+  } finally {
+    batchDownloading.value = false;
+  }
+}
+
+async function deleteSelectedTasks() {
+  if (selectedTasks.value.length === 0 || batchDeleting.value) return;
+  const running = selectedTasks.value.filter((t) => t.status === "RUNNING");
+  if (running.length > 0) {
+    ElMessage.warning(`所选任务中包含 ${running.length} 个运行中的任务，请先停止后再删除`);
+    return;
+  }
+  const count = selectedTasks.value.length;
+  try {
+    await ElMessageBox.confirm(
+      `确定删除已选中的 ${count} 个压测任务吗？删除后将同时清理关联的日志与截图，且不可恢复。`,
+      "确认删除",
+      {
+        type: "warning",
+        confirmButtonText: "确认删除",
+        cancelButtonText: "取消",
+        confirmButtonClass: "el-button--danger",
+      }
+    );
+  } catch {
+    return;
+  }
+
+  batchDeleting.value = true;
+  try {
+    const taskIds = selectedTasks.value.map((t) => t.id);
+    const { data } = await http.post("/tasks/batch-delete", { task_ids: taskIds });
+    taskAlerts.removeTasks(data?.deleted_ids || taskIds);
+    clearSelection();
+    await load();
+    ElMessage.success(`已删除 ${data?.deleted_count ?? count} 个压测任务`);
+  } catch (err: any) {
+    ElMessage.error(err?.response?.data?.detail || "删除压测任务失败");
+  } finally {
+    batchDeleting.value = false;
+  }
 }
 
 /** 只有无任何筛选条件时拿到的才是完整任务列表，才能用于同步侧边栏未读统计。 */
@@ -494,6 +651,19 @@ onUnmounted(() => {
 
 .mh-danger-text {
   color: var(--crit) !important;
+}
+
+.mh-batch-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mh-batch-count {
+  font-size: 14.5px;
+  color: var(--ink-2);
+  margin-right: 2px;
 }
 
 @media (max-width: 760px) {

@@ -210,6 +210,23 @@ export const useTaskAlertsStore = defineStore("taskAlerts", () => {
     markTaskSeen(task.id, getTaskIssueCount(task), hasTaskFailure(task));
   }
 
+  /** 任务被删除后清理本地已读记录与快照。 */
+  function removeTasks(taskIds: string[]) {
+    const idSet = new Set(taskIds.filter(Boolean));
+    if (idSet.size === 0) return;
+    let changed = false;
+    for (const id of idSet) {
+      if (seen[id]) {
+        delete seen[id];
+        changed = true;
+      }
+    }
+    if (changed) {
+      persistSeenMap({ ...seen });
+    }
+    issueTasks.value = issueTasks.value.filter((t) => !t.id || !idSet.has(t.id));
+  }
+
   return {
     seen,
     issueTasks,
@@ -221,5 +238,6 @@ export const useTaskAlertsStore = defineStore("taskAlerts", () => {
     getUnreadIssueCount,
     markTaskSeen,
     markTaskSeenFromTask,
+    removeTasks,
   };
 });
