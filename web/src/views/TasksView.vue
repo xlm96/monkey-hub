@@ -123,7 +123,7 @@
             <span class="mono mh-cell-sub">{{ row.created_by || "—" }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="包名" min-width="150" show-overflow-tooltip>
+        <el-table-column label="压测包名" min-width="150" show-overflow-tooltip>
           <template #default="{ row }">
             <span class="mono mh-cell-sub">{{ row.package_name || "整机" }}</span>
           </template>
