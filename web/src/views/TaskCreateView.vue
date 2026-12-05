@@ -27,9 +27,8 @@
             <el-col :xs="24" :md="7">
               <el-form-item label="执行引擎 (可插拔架构)">
                 <el-select v-model="engineType" class="mh-w-full" @change="onEngineChange">
-                  <el-option value="adb_monkey" label="原生 ADB Monkey (已就绪)" />
-                  <el-option value="fastbot" label="Fastbot_Android 智能遍历 (已就绪)" />
-                  <el-option value="maxim" label="Maxim 智能遍历 (预留)" disabled />
+                  <el-option value="adb_monkey" label="原生 ADB Monkey" />
+                  <el-option value="fastbot" label="Fastbot_Android 智能遍历" />
                 </el-select>
               </el-form-item>
             </el-col>
