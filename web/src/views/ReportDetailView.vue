@@ -117,41 +117,108 @@
           <span>聚合异常问题列表 · 按堆栈 MD5 指纹自动去重</span>
           <span class="mh-head-meta mono">{{ report.aggregated_issues.length }} FINGERPRINTS</span>
         </div>
-        <el-table v-if="report.aggregated_issues.length > 0" :data="report.aggregated_issues">
+        <el-table
+          v-if="groupedIssues.length > 0"
+          ref="issueTableRef"
+          :data="groupedIssues"
+          row-key="row_key"
+        >
           <el-table-column type="expand">
             <template #default="{ row }">
-              <div class="mh-issue-expand">
-                <div class="mh-issue-section">
-                  <div class="mh-issue-section-title">异常堆栈</div>
-                  <pre class="mh-trace mh-issue-trace">{{ row.sample_stack_trace || "未上报堆栈" }}</pre>
-                </div>
-                <div v-if="row.sample_screenshot_url" class="mh-issue-section">
-                  <div class="mh-issue-section-title">崩时现场截图</div>
-                  <img
-                    :src="`${row.sample_screenshot_url}?token=${encodeURIComponent(token)}`"
-                    alt="crash screenshot"
-                    class="mh-issue-shot"
-                  />
-                </div>
-                <div class="mh-issue-section">
-                  <div class="mh-issue-section-title">Logcat 上下文</div>
-                  <pre class="mh-trace mh-issue-trace">{{ row.sample_log_excerpt || "未上报 logcat 摘要" }}</pre>
-                </div>
+              <div v-if="row.is_other_group" class="mh-other-issues-wrap">
+                <el-table
+                  ref="otherIssueTableRef"
+                  :data="row.issues"
+                  row-key="row_key"
+                  :show-header="false"
+                  class="mh-nested-issue-table"
+                >
+                  <el-table-column type="expand">
+                    <template #default="{ row: child }">
+                      <IssueExpandDetail :issue="child" :token="token" />
+                    </template>
+                  </el-table-column>
+                  <el-table-column label="发生包名" min-width="200" show-overflow-tooltip>
+                    <template #default="{ row: child }">
+                      <button
+                        type="button"
+                        class="mh-pkg-link mono"
+                        title="点击展开详细报错信息"
+                        @click="toggleOtherIssueRow(child)"
+                      >
+                        ↳ {{ child.package_name || "未知包名" }}
+                      </button>
+                    </template>
+                  </el-table-column>
+                  <el-table-column label="类型" width="132">
+                    <template #default="{ row: child }"><StatusStamp :status="child.issue_type" /></template>
+                  </el-table-column>
+                  <el-table-column label="发生次数" width="100">
+                    <template #default="{ row: child }"><span class="mono">{{ child.count }}</span></template>
+                  </el-table-column>
+                  <el-table-column prop="summary" label="异常摘要" min-width="280" />
+                  <el-table-column label="影响设备" min-width="190">
+                    <template #default="{ row: child }">
+                      <span class="mh-chip-list">
+                        <span v-for="s in child.affected_devices" :key="s" class="mh-chip mono">{{ s }}</span>
+                      </span>
+                    </template>
+                  </el-table-column>
+                  <el-table-column label="首次 / 最近" width="168">
+                    <template #default="{ row: child }">
+                      <div class="mono mh-cell-sub">{{ formatTime(child.first_seen) }}</div>
+                      <div class="mono mh-cell-sub">{{ formatTime(child.last_seen) }}</div>
+                    </template>
+                  </el-table-column>
+                  <el-table-column label="指纹" width="132">
+                    <template #default="{ row: child }">
+                      <span class="mono mh-cell-sub" :title="child.fingerprint">{{ child.fingerprint }}</span>
+                    </template>
+                  </el-table-column>
+                </el-table>
               </div>
+              <IssueExpandDetail v-else :issue="row" :token="token" />
             </template>
           </el-table-column>
           <el-table-column label="发生包名" min-width="200" show-overflow-tooltip>
             <template #default="{ row }">
-              <span class="mono mh-cell-sub">{{ row.package_name || report.task.package_name || "整机" }}</span>
+              <button
+                v-if="row.is_other_group"
+                type="button"
+                class="mh-chip mono mh-other-chip-btn"
+                title="点击展开查看其他应用包名"
+                @click="toggleIssueRow(row)"
+              >
+                其他应用 · {{ row.package_count }} 个包名
+              </button>
+              <button
+                v-else
+                type="button"
+                class="mh-pkg-link mono"
+                title="点击展开详细报错信息"
+                @click="toggleIssueRow(row)"
+              >
+                {{ row.package_name || report.task.package_name || "整机" }}
+              </button>
             </template>
           </el-table-column>
           <el-table-column label="类型" width="132">
-            <template #default="{ row }"><StatusStamp :status="row.issue_type" /></template>
+            <template #default="{ row }">
+              <StatusStamp v-if="row.is_other_group" label="汇总" variant="neutral" />
+              <StatusStamp v-else :status="row.issue_type" />
+            </template>
           </el-table-column>
           <el-table-column label="发生次数" width="100">
             <template #default="{ row }"><span class="mono">{{ row.count }}</span></template>
           </el-table-column>
-          <el-table-column prop="summary" label="异常摘要" min-width="280" />
+          <el-table-column label="异常摘要" min-width="280">
+            <template #default="{ row }">
+              <span v-if="row.is_other_group" class="mh-cell-sub">
+                共 {{ row.issues.length }} 个非目标应用异常，点击左侧展开对应包名
+              </span>
+              <span v-else>{{ row.summary }}</span>
+            </template>
+          </el-table-column>
           <el-table-column label="影响设备" min-width="190">
             <template #default="{ row }">
               <span class="mh-chip-list">
@@ -167,7 +234,10 @@
           </el-table-column>
           <el-table-column label="指纹" width="132">
             <template #default="{ row }">
-              <span class="mono mh-cell-sub" :title="row.fingerprint">{{ row.fingerprint }}</span>
+              <span v-if="row.is_other_group" class="mono mh-cell-sub">
+                {{ row.issues.length }} 个指纹
+              </span>
+              <span v-else class="mono mh-cell-sub" :title="row.fingerprint">{{ row.fingerprint }}</span>
             </template>
           </el-table-column>
         </el-table>
@@ -291,12 +361,13 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { ElMessage } from "element-plus";
+import { ElMessage, type TableInstance } from "element-plus";
 import { http, TOKEN_KEY } from "@/api/http";
 import StatusStamp from "@/components/StatusStamp.vue";
 import FailureReasonDialog, {
   type FailureReasonItem,
 } from "@/components/FailureReasonDialog.vue";
+import IssueExpandDetail from "@/components/IssueExpandDetail.vue";
 import PerfChartsPanel from "@/components/PerfChartsPanel.vue";
 import { useTaskAlertsStore } from "@/stores/taskAlerts";
 import { formatDuration } from "@/types/monkey";
@@ -308,9 +379,80 @@ const taskId = route.params.id as string;
 const token = localStorage.getItem(TOKEN_KEY) || "";
 const report = ref<any>(null);
 const downloading = ref(false);
+const issueTableRef = ref<TableInstance>();
+const otherIssueTableRef = ref<TableInstance>();
 
 const failureDialogVisible = ref(false);
 const failureReasons = ref<FailureReasonItem[]>([]);
+
+const groupedIssues = computed(() => {
+  const issues: any[] = report.value?.aggregated_issues || [];
+  if (issues.length === 0) return [];
+  const rawTarget = (report.value?.task?.package_name || "").trim();
+  const targetPkgs = new Set(
+    rawTarget
+      .split(",")
+      .map((s: string) => s.trim())
+      .filter(Boolean)
+  );
+  const withKey = (item: any) => ({
+    ...item,
+    row_key: `${item.issue_type}:${item.fingerprint}`,
+  });
+
+  if (targetPkgs.size === 0) {
+    return issues.map(withKey);
+  }
+
+  const targetRows: any[] = [];
+  const otherRows: any[] = [];
+  for (const item of issues) {
+    const pkg = (item.package_name || "").trim();
+    if (!pkg || targetPkgs.has(pkg)) {
+      targetRows.push(withKey(item));
+    } else {
+      otherRows.push(withKey(item));
+    }
+  }
+
+  if (otherRows.length === 0) {
+    return targetRows;
+  }
+
+  const distinctPkgs = new Set(otherRows.map((i) => i.package_name).filter(Boolean));
+  const totalCount = otherRows.reduce((sum, i) => sum + (i.count || 0), 0);
+  const devices = Array.from(new Set(otherRows.flatMap((i) => i.affected_devices || [])));
+  const firstSeen = otherRows.reduce(
+    (min, i) => (!min || (i.first_seen && i.first_seen < min) ? i.first_seen : min),
+    otherRows[0]?.first_seen || null
+  );
+  const lastSeen = otherRows.reduce(
+    (max, i) => (!max || (i.last_seen && i.last_seen > max) ? i.last_seen : max),
+    otherRows[0]?.last_seen || null
+  );
+
+  return [
+    ...targetRows,
+    {
+      row_key: "__other_apps__",
+      is_other_group: true,
+      package_count: distinctPkgs.size || otherRows.length,
+      count: totalCount,
+      affected_devices: devices,
+      first_seen: firstSeen,
+      last_seen: lastSeen,
+      issues: otherRows,
+    },
+  ];
+});
+
+function toggleIssueRow(row: any) {
+  issueTableRef.value?.toggleRowExpansion(row);
+}
+
+function toggleOtherIssueRow(child: any) {
+  otherIssueTableRef.value?.toggleRowExpansion(child);
+}
 
 const failedRuns = computed(() =>
   (report.value?.device_runs || []).filter(
@@ -595,31 +737,33 @@ onMounted(async () => {
   text-underline-offset: 2px;
 }
 
-.mh-issue-expand {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 10px 16px 14px;
+.mh-other-issues-wrap {
+  padding: 0;
+  background: var(--surface-tint);
 }
 
-.mh-issue-section-title {
-  margin-bottom: 6px;
-  font-size: 15.5px;
-  font-weight: 700;
-  color: var(--ink-2);
+.mh-nested-issue-table :deep(.el-table__inner-wrapper::before) {
+  display: none;
 }
 
-.mh-issue-trace {
-  margin: 0;
-  max-height: 280px;
-  overflow: auto;
-  font-size: 15px;
+.mh-other-chip-btn {
+  cursor: pointer;
 }
 
-.mh-issue-shot {
-  max-height: 360px;
-  border: 1px solid var(--rule);
-  border-radius: 4px;
+.mh-pkg-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 14.5px;
+  color: var(--dispatch);
+  cursor: pointer;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.mh-pkg-link:hover {
+  opacity: 0.85;
 }
 
 .mh-report-loading {
