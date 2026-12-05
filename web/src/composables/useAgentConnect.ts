@@ -86,8 +86,13 @@ export function useAgentConnect(onConnected: () => void | Promise<void>) {
         } finally {
           pollInFlight = false;
         }
-        if (attempts >= 6 && mySeq === runSeq) {
+        if (!disposed && attempts >= 6 && mySeq === runSeq) {
           stop();
+          ElMessage.warning({
+            message:
+              "未检测到新的本机 Agent 上线（若本机节点已在线可忽略）。请确认宿主机已安装 Python 环境并完成协议注册，或在「设备与节点池 → 接入远程宿主机 Agent」查看手动命令行启动方式。",
+            duration: 6000,
+          });
         }
       }, 2500);
     } catch (err: any) {
