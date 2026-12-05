@@ -71,7 +71,7 @@
             <div class="mono mh-cell-sub">{{ row.agent_id }}</div>
           </template>
         </el-table-column>
-        <el-table-column label="运行状态" width="110">
+        <el-table-column label="运行状态" width="148">
           <template #default="{ row }">
             <el-tooltip v-if="row.error_msg" :content="firstErrorLine(row.error_msg)" placement="top">
               <span class="mh-stamp-wrap" @click="openRunFailure(row)">
@@ -81,12 +81,12 @@
             <StatusStamp v-else :status="row.status" />
           </template>
         </el-table-column>
-        <el-table-column label="实际时长" width="100">
+        <el-table-column label="实际时长" width="104">
           <template #default="{ row }">
             <span class="mono mh-dur">{{ formatDuration(row.duration_sec) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="Seed" width="100">
+        <el-table-column label="Seed" width="124">
           <template #default="{ row }"><span class="mono mh-cell-sub">{{ row.seed_used ?? "—" }}</span></template>
         </el-table-column>
         <el-table-column label="参数快照" min-width="210">
