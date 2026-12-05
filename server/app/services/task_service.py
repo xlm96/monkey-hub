@@ -1,3 +1,4 @@
+import re
 import shutil
 import time
 import uuid
@@ -357,6 +358,26 @@ async def stop_task(
     return task
 
 
+_ISSUE_PKG_SUMMARY_RE = re.compile(r"^\[([a-zA-Z0-9_.:-]+)\]\s*")
+_ISSUE_PKG_TRACE_RES = (
+    re.compile(r"Process:\s*([a-zA-Z0-9_.:-]+)"),
+    re.compile(r"ANR in\s+([a-zA-Z0-9_.:-]+)"),
+    re.compile(r">>>\s*([a-zA-Z0-9_.:-]+)\s*<<<"),
+)
+
+
+def _extract_issue_package(summary: str, stack_trace: str, fallback_pkg: str) -> str:
+    m = _ISSUE_PKG_SUMMARY_RE.match((summary or "").strip())
+    if m:
+        return m.group(1)
+    trace = stack_trace or ""
+    for pat in _ISSUE_PKG_TRACE_RES:
+        tm = pat.search(trace)
+        if tm:
+            return tm.group(1)
+    return fallback_pkg
+
+
 async def build_task_report(db: AsyncSession, task_id: str) -> dict[str, Any]:
     task = await db.get(StressTask, task_id)
     if not task:
@@ -408,13 +429,23 @@ async def build_task_report(db: AsyncSession, task_id: str) -> dict[str, Any]:
         )
 
     # Aggregate issues by (issue_type, fingerprint)
+    run_pkg_map = {
+        r.id: ((r.effective_config_json or {}).get("package_name") or task.package_name or "")
+        for r in runs
+    }
     grouped: dict[tuple[str, str], dict[str, Any]] = {}
     for ev in issues:
         key = (ev.issue_type, ev.fingerprint)
         grp = grouped.get(key)
         if grp is None:
+            pkg_name = _extract_issue_package(
+                ev.summary,
+                ev.stack_trace,
+                run_pkg_map.get(ev.run_id, task.package_name or ""),
+            )
             grp = {
                 "issue_type": ev.issue_type,
+                "package_name": pkg_name,
                 "fingerprint": ev.fingerprint,
                 "summary": ev.summary,
                 "count": 0,

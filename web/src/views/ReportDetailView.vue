@@ -140,6 +140,11 @@
               </div>
             </template>
           </el-table-column>
+          <el-table-column label="发生包名" min-width="200" show-overflow-tooltip>
+            <template #default="{ row }">
+              <span class="mono mh-cell-sub">{{ row.package_name || report.task.package_name || "整机" }}</span>
+            </template>
+          </el-table-column>
           <el-table-column label="类型" width="132">
             <template #default="{ row }"><StatusStamp :status="row.issue_type" /></template>
           </el-table-column>
