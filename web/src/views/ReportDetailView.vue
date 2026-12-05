@@ -107,16 +107,6 @@
 
       <section class="mh-panel">
         <div class="mh-panel-head">
-          <span>性能监控曲线与异常联动 · CPU / PSS / 温度 / 电量</span>
-          <span class="mh-head-meta">采样点与 Crash/ANR 时间轴联动</span>
-        </div>
-        <div class="mh-panel-body">
-          <PerfChartsPanel :runs="report.device_runs" />
-        </div>
-      </section>
-
-      <section class="mh-panel">
-        <div class="mh-panel-head">
           <span>聚合异常问题列表 · 按堆栈 MD5 指纹自动去重</span>
           <span class="mh-head-meta mono">{{ report.aggregated_issues.length }} FINGERPRINTS</span>
         </div>
@@ -263,6 +253,16 @@
             </template>
           </el-table-column>
         </el-table>
+      </section>
+
+      <section class="mh-panel">
+        <div class="mh-panel-head">
+          <span>性能监控曲线与异常联动 · CPU / PSS / 温度 / 电量</span>
+          <span class="mh-head-meta">采样点与 Crash/ANR 时间轴联动</span>
+        </div>
+        <div class="mh-panel-body">
+          <PerfChartsPanel :runs="report.device_runs" />
+        </div>
       </section>
     </div>
 
