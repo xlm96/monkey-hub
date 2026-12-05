@@ -184,9 +184,6 @@
             >
               登录控制台
             </el-button>
-            <div class="mh-login-hint">
-              默认初始账号 <code>admin</code> / <code>admin123</code>（可通过环境变量修改）
-            </div>
           </el-form>
 
           <el-form
@@ -260,7 +257,7 @@ const auth = useAuthStore();
 const activeTab = ref<"login" | "register">("login");
 const loading = ref(false);
 
-const loginForm = reactive({ username: "admin", password: "" });
+const loginForm = reactive({ username: "", password: "" });
 const registerForm = reactive({ username: "", password: "", confirmPassword: "" });
 
 function errorMessage(err: any, fallback: string) {
