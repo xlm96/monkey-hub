@@ -205,9 +205,14 @@
           引擎 <span class="mono">{{ engineType }}</span> ·
           模板 <span class="mono">{{ selectedTemplateId || "未使用" }}</span>
         </span>
-        <button type="button" class="mh-btn is-primary" :disabled="submitting" @click="submitTask">
-          {{ submitting ? "下发中…" : `立即下发压测 (${selectedDevices.length} 台)` }}
-        </button>
+        <div class="mh-submit-actions">
+          <button type="button" class="mh-btn" :disabled="savingTemplate" @click="saveAsTemplate">
+            {{ savingTemplate ? "保存中…" : "保存模板" }}
+          </button>
+          <button type="button" class="mh-btn is-primary" :disabled="submitting" @click="submitTask">
+            {{ submitting ? "下发中…" : `立即下发压测 (${selectedDevices.length} 台)` }}
+          </button>
+        </div>
       </div>
     </section>
 
@@ -238,7 +243,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from "vue";
 import { useRouter } from "vue-router";
-import { ElMessage } from "element-plus";
+import { ElMessage, ElMessageBox } from "element-plus";
 import { http } from "@/api/http";
 import PageIntro from "@/components/PageIntro.vue";
 import StatusStamp from "@/components/StatusStamp.vue";
@@ -257,6 +262,7 @@ const taskName = ref(`稳定性压测-${new Date().toLocaleDateString()}`);
 const engineType = ref<EngineType>("adb_monkey");
 const selectedTemplateId = ref("");
 const templates = ref<any[]>([]);
+const savingTemplate = ref(false);
 const apks = ref<any[]>([]);
 const selectedApkId = ref<string>("");
 const apkUploading = ref(false);
@@ -389,6 +395,42 @@ async function handleApkUpload(options: any) {
     ElMessage.error(err?.response?.data?.detail || "APK 上传失败");
   } finally {
     apkUploading.value = false;
+  }
+}
+
+async function saveAsTemplate() {
+  if (calcPctSum(defaultConfig.value) > 100) {
+    ElMessage.error("全局事件百分比总和不能超过 100%");
+    return;
+  }
+  let templateName = "";
+  try {
+    const res = await ElMessageBox.prompt("请输入新增模板名称", "保存为参数模板", {
+      confirmButtonText: "确认保存",
+      cancelButtonText: "取消",
+      inputPlaceholder: "例如：核心应用 30 分钟稳定性压测",
+      inputValidator: (val: string) => (val && val.trim() ? true : "请输入模板名称"),
+    });
+    templateName = res.value.trim();
+  } catch {
+    return;
+  }
+
+  savingTemplate.value = true;
+  try {
+    const { data } = await http.post("/templates", {
+      name: templateName,
+      description: "",
+      engine_type: engineType.value,
+      config: JSON.parse(JSON.stringify(defaultConfig.value)),
+    });
+    templates.value.unshift(data);
+    selectedTemplateId.value = data.id;
+    ElMessage.success(`模板「${data.name}」已保存至参数模板库`);
+  } catch (err: any) {
+    ElMessage.error(err?.response?.data?.detail || "保存模板失败");
+  } finally {
+    savingTemplate.value = false;
   }
 }
 
@@ -545,6 +587,12 @@ onMounted(async () => {
   padding: 10px 12px;
   border-top: 1px solid var(--rule);
   background: var(--surface-tint);
+}
+
+.mh-submit-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .mh-submit-meta {
