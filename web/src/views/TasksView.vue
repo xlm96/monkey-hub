@@ -293,6 +293,16 @@ function openMonitor(row: any) {
   router.push(`/tasks/${row.id}`);
 }
 
+/** 只有无任何筛选条件时拿到的才是完整任务列表，才能用于同步侧边栏未读统计。 */
+function hasNoFilters() {
+  return (
+    filters.timeRange === null &&
+    !filters.deviceSerial.trim() &&
+    !filters.packageName.trim() &&
+    filters.hasIssue === "all"
+  );
+}
+
 async function load() {
   loading.value = true;
   try {
@@ -312,6 +322,10 @@ async function load() {
     }
     const { data } = await http.get("/tasks", { params });
     tasks.value = data;
+    // 完整列表与侧边栏共享同一份异常任务快照，保持红点与未读数实时一致。
+    if (hasNoFilters() && Array.isArray(data)) {
+      taskAlerts.syncTasks(data);
+    }
   } finally {
     loading.value = false;
   }

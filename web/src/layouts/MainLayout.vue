@@ -34,23 +34,23 @@
             <NavIcon :name="item.icon" />
             <span class="mh-nav-label">{{ item.label }}</span>
             <span
-              v-if="item.alert && counts.alert"
+              v-if="item.alert && taskAlerts.unreadTaskCount > 0"
               class="mh-nav-alert"
-              title="存在 Crash / ANR 或失败异常"
+              title="存在未查看的异常压测报告"
             />
           </span>
           <span
-            v-if="item.countKey && counts[item.countKey] > 0"
+            v-if="item.alert && taskAlerts.unreadTaskCount > 0"
+            class="mh-nav-count crit mono"
+            title="未查看的异常压测报告数"
+          >
+            {{ taskAlerts.unreadTaskCount }}
+          </span>
+          <span
+            v-else-if="item.countKey && counts[item.countKey] > 0"
             class="mh-nav-count mono"
           >
             {{ counts[item.countKey] }}
-          </span>
-          <span
-            v-else-if="item.alert && counts.alertCount > 0"
-            class="mh-nav-count crit mono"
-            title="累计捕获异常或失败任务数"
-          >
-            {{ counts.alertCount }}
           </span>
         </button>
 
@@ -183,6 +183,7 @@ import { computed, onMounted, onUnmounted, reactive, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useAuthStore } from "@/stores/auth";
 import { useThemeStore } from "@/stores/theme";
+import { useTaskAlertsStore } from "@/stores/taskAlerts";
 import { http } from "@/api/http";
 import { useAgentConnect } from "@/composables/useAgentConnect";
 import NavIcon, { type NavIconName } from "@/components/NavIcon.vue";
@@ -200,6 +201,7 @@ const route = useRoute();
 const router = useRouter();
 const auth = useAuthStore();
 const theme = useThemeStore();
+const taskAlerts = useTaskAlertsStore();
 
 const mainNav: NavItem[] = [
   { path: "/dashboard", label: "平台总览", icon: "dashboard" },
@@ -232,8 +234,6 @@ const counts = reactive({
   devices: 0,
   running: 0,
   gateway: false,
-  alert: false,
-  alertCount: 0,
 });
 
 const initial = computed(() =>
@@ -273,19 +273,19 @@ function toggleCollapsed() {
 let countsTimer: number | undefined;
 
 async function loadCounts() {
-  try {
-    const { data } = await http.get("/dashboard/summary");
+  const [summaryResult, tasksResult] = await Promise.allSettled([
+    http.get("/dashboard/summary"),
+    http.get("/tasks"),
+  ]);
+  if (summaryResult.status === "fulfilled") {
+    const data = summaryResult.value.data;
     counts.devices = data.devices?.total ?? 0;
     counts.running = data.tasks?.running ?? 0;
     counts.gateway = (data.agents?.online ?? 0) > 0;
-    const issueTotal = data.issues?.total ?? 0;
-    const failedRecent = (data.recent_tasks || []).filter(
-      (t: any) => t.error_summary || (t.failure_reasons && t.failure_reasons.length > 0)
-    ).length;
-    counts.alertCount = issueTotal > 0 ? issueTotal : failedRecent;
-    counts.alert = counts.alertCount > 0;
-  } catch {
-    // keep previous counts on transient failure
+  }
+  // 任务列表请求失败不影响总览计数；成功时同步未读异常任务快照。
+  if (tasksResult.status === "fulfilled" && Array.isArray(tasksResult.value.data)) {
+    taskAlerts.syncTasks(tasksResult.value.data);
   }
 }
 

@@ -1,5 +1,5 @@
 import { defineStore } from "pinia";
-import { reactive } from "vue";
+import { computed, reactive, ref } from "vue";
 
 /** localStorage 中记录每个任务「已查看异常快照」的键。 */
 export const TASK_ALERT_STORAGE_KEY = "monkeyhub-seen-task-issues";
@@ -107,6 +107,38 @@ export function hasTaskFailure(task: TaskIssueSource | null | undefined): boolea
 export const useTaskAlertsStore = defineStore("taskAlerts", () => {
   const seen = reactive<SeenMap>(readSeenMap());
 
+  /**
+   * 当前所有存在异常（Crash / ANR / Native Crash 或失败）的任务快照。
+   * 由任务列表页与全局布局在拉取完整任务列表后写入，侧边栏据此统计未读异常报告数。
+   */
+  const issueTasks = ref<TaskIssueSource[]>([]);
+
+  /** 只保留判断未读异常所需字段，避免把整行任务数据长期留在内存中。 */
+  function toIssueSnapshot(task: TaskIssueSource): TaskIssueSource {
+    return {
+      id: task.id,
+      status: task.status,
+      total_crash: task.total_crash,
+      total_anr: task.total_anr,
+      total_native_crash: task.total_native_crash,
+      failure_reasons: task.failure_reasons,
+      error_summary: task.error_summary,
+    };
+  }
+
+  /** 用完整任务列表刷新异常任务快照（无异常的任务不会保留）。 */
+  function syncTasks(tasks: TaskIssueSource[]) {
+    const next: TaskIssueSource[] = [];
+    const ids = new Set<string>();
+    for (const task of tasks) {
+      if (!task?.id || ids.has(task.id)) continue;
+      if (getTaskIssueCount(task) === 0 && !hasTaskFailure(task)) continue;
+      ids.add(task.id);
+      next.push(toIssueSnapshot(task));
+    }
+    issueTasks.value = next;
+  }
+
   /** 当前任务是否有未查看的异常（数量增长或新增失败）。 */
   function hasUnreadIssue(task: TaskIssueSource | null | undefined): boolean {
     if (!task || !task.id) return false;
@@ -126,6 +158,14 @@ export const useTaskAlertsStore = defineStore("taskAlerts", () => {
     const unreadFailure = hasTaskFailure(task) && !record?.hasFailure ? 1 : 0;
     return unreadIssues + unreadFailure;
   }
+
+  /**
+   * 未读异常任务数：存在异常且尚未查看（或查看后异常数又增长/新增失败）的任务数量。
+   * 已读状态变化（seen）与任务快照刷新（issueTasks）都会驱动侧边栏红点与徽标更新。
+   */
+  const unreadTaskCount = computed(
+    () => issueTasks.value.filter((task) => hasUnreadIssue(task)).length
+  );
 
   /**
    * 记录任务已读签名并持久化。
@@ -172,6 +212,9 @@ export const useTaskAlertsStore = defineStore("taskAlerts", () => {
 
   return {
     seen,
+    issueTasks,
+    unreadTaskCount,
+    syncTasks,
     getTaskIssueCount,
     hasTaskFailure,
     hasUnreadIssue,
