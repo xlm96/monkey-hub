@@ -126,7 +126,7 @@
               </span>
             </template>
           </el-table-column>
-          <el-table-column label="操作" width="190" fixed="right">
+          <el-table-column label="操作" width="218" fixed="right">
             <template #default="{ row }">
               <span class="mh-row-actions">
                 <button
