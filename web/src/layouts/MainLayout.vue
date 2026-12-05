@@ -97,10 +97,6 @@
             {{ counts.gateway ? "ONLINE" : "OFFLINE" }}
           </strong>
         </div>
-        <div class="mh-rail-row">
-          <span class="mh-rail-label">当前模式</span>
-          <span class="mono">{{ theme.isDark ? "NIGHT" : "DAY" }}</span>
-        </div>
         <button
           type="button"
           class="mh-rail-collapse"
@@ -344,7 +340,7 @@ onUnmounted(() => {
 /* ---------------- Rail ---------------- */
 
 .mh-rail {
-  width: 160px;
+  width: 230px;
   flex: 0 0 auto;
   display: flex;
   flex-direction: column;
@@ -359,15 +355,15 @@ onUnmounted(() => {
 .mh-brand {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 12px 11px;
+  gap: 10px;
+  padding: 16px 14px;
   border-bottom: 1px solid var(--shell-border);
   min-width: 0;
 }
 
 .mh-brand-mark {
-  width: 24px;
-  height: 24px;
+  width: 34px;
+  height: 34px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
@@ -381,7 +377,7 @@ onUnmounted(() => {
 }
 
 .mh-brand-name {
-  font-size: 12.5px;
+  font-size: 19px;
   font-weight: 700;
   letter-spacing: -0.015em;
   color: #f4f7f6;
@@ -390,35 +386,35 @@ onUnmounted(() => {
 }
 
 .mh-brand-sub {
-  margin-top: 2px;
-  font-size: 11px;
+  margin-top: 3px;
+  font-size: 15px;
   letter-spacing: 0.015em;
   color: var(--shell-muted);
   white-space: nowrap;
 }
 
 .mh-nav {
-  padding: 10px 7px;
+  padding: 12px 9px;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
   min-width: 0;
 }
 
 .mh-nav-btn {
   width: 100%;
-  min-height: 27px;
+  min-height: 40px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 4px;
-  padding: 5px 7px;
+  gap: 6px;
+  padding: 7px 10px;
   border: 1px solid transparent;
   border-radius: 4px;
   background: transparent;
   color: var(--shell-text);
   font-family: inherit;
-  font-size: 11px;
+  font-size: 16.5px;
   font-weight: 500;
   text-align: left;
   white-space: nowrap;
@@ -452,8 +448,8 @@ onUnmounted(() => {
 }
 
 .mh-nav-left :deep(.mh-nav-ico) {
-  width: 13px;
-  height: 13px;
+  width: 18px;
+  height: 18px;
   flex-shrink: 0;
 }
 
@@ -472,11 +468,11 @@ onUnmounted(() => {
 
 .mh-nav-count {
   flex-shrink: 0;
-  padding: 1px 4.5px;
+  padding: 1.5px 6px;
   border-radius: 3px;
   background: var(--shell-count-bg);
   color: #e4f2f6;
-  font-size: 9.5px;
+  font-size: 14px;
   line-height: 1.4;
 }
 
@@ -494,13 +490,13 @@ onUnmounted(() => {
 
 .mh-rail-foot {
   margin-top: auto;
-  padding: 9px 11px 10px;
+  padding: 12px 14px 14px;
   border-top: 1px solid var(--shell-border);
   background: var(--shell-deep);
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  font-size: 11px;
+  gap: 6px;
+  font-size: 16px;
   min-width: 0;
 }
 
@@ -514,7 +510,7 @@ onUnmounted(() => {
 }
 
 .mh-rail-status {
-  font-size: 11px;
+  font-size: 16px;
   font-weight: 600;
   color: #ff9c97;
 }
@@ -524,8 +520,8 @@ onUnmounted(() => {
 }
 
 .mh-rail-collapse {
-  margin-top: 5px;
-  height: 22px;
+  margin-top: 6px;
+  height: 30px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -543,8 +539,8 @@ onUnmounted(() => {
 }
 
 .mh-rail-collapse :deep(.mh-nav-ico) {
-  width: 12px;
-  height: 12px;
+  width: 16px;
+  height: 16px;
 }
 
 /* Collapsed rail */
@@ -588,13 +584,13 @@ onUnmounted(() => {
 }
 
 .mh-topbar {
-  height: 54px;
+  height: 74px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 0 16px;
+  gap: 14px;
+  padding: 0 20px;
   background: var(--surface);
   border-bottom: 1px solid var(--rule);
 }
@@ -607,8 +603,8 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 0;
-  margin-bottom: 1px;
-  font-size: 9px;
+  margin-bottom: 2px;
+  font-size: 13.5px;
   letter-spacing: 0.03em;
   color: var(--ink-3);
   white-space: nowrap;
@@ -635,7 +631,7 @@ onUnmounted(() => {
 
 .mh-page-title {
   margin: 0;
-  font-size: 14.5px;
+  font-size: 22px;
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.25;
@@ -659,9 +655,9 @@ onUnmounted(() => {
 .mh-user-btn {
   display: flex;
   align-items: center;
-  gap: 7px;
-  height: 30px;
-  padding: 0 7px 0 4px;
+  gap: 9px;
+  height: 40px;
+  padding: 0 10px 0 6px;
   border: 1px solid transparent;
   border-radius: 4px;
   background: transparent;
@@ -677,15 +673,15 @@ onUnmounted(() => {
 }
 
 .mh-user-avatar {
-  width: 22px;
-  height: 22px;
+  width: 30px;
+  height: 30px;
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: 3px;
   background: var(--btn-primary-bg);
   color: var(--btn-primary-fg);
-  font-size: 10.5px;
+  font-size: 15.5px;
   font-weight: 700;
   flex-shrink: 0;
 }
@@ -698,18 +694,18 @@ onUnmounted(() => {
 }
 
 .mh-user-name {
-  font-size: 11px;
+  font-size: 16.5px;
   font-weight: 600;
   color: var(--ink);
-  max-width: 110px;
+  max-width: 150px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .mh-user-chevron {
-  width: 9px;
-  height: 9px;
+  width: 13px;
+  height: 13px;
   color: var(--ink-3);
   flex-shrink: 0;
 }
@@ -719,8 +715,8 @@ onUnmounted(() => {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 5px 9px 6px;
-  font-size: 11px;
+  padding: 7px 12px 8px;
+  font-size: 16px;
   color: var(--ink-2);
 }
 
@@ -733,7 +729,7 @@ onUnmounted(() => {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 14px 16px 26px;
+  padding: 18px 20px 32px;
   background: var(--ground);
 }
 

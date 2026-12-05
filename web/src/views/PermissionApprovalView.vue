@@ -263,12 +263,12 @@ onMounted(load);
   align-items: center;
   justify-content: space-between;
   gap: 4px;
-  font-size: 10.5px;
+  font-size: 16px;
   color: var(--ink-3);
 }
 
 .mh-permission-k .mono {
-  font-size: 8.5px;
+  font-size: 13px;
   letter-spacing: 0.04em;
 }
 
@@ -277,8 +277,8 @@ onMounted(load);
 }
 
 .mh-permission-v {
-  margin-top: 4px;
-  font-size: 22px;
+  margin-top: 6px;
+  font-size: 32px;
   font-weight: 700;
   letter-spacing: -0.03em;
   line-height: 1.1;
@@ -314,19 +314,19 @@ onMounted(load);
 }
 
 .mh-cell-sub {
-  font-size: 10px;
+  font-size: 15px;
   color: var(--ink-3);
 }
 
 .mh-user-cell {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
 }
 
 .mh-user-initial {
-  width: 22px;
-  height: 22px;
+  width: 30px;
+  height: 30px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -334,7 +334,7 @@ onMounted(load);
   background: var(--surface-tint);
   border: 1px solid var(--rule);
   color: var(--ink-2);
-  font-size: 10px;
+  font-size: 15px;
   font-weight: 700;
 }
 
@@ -345,7 +345,7 @@ onMounted(load);
 }
 
 .mh-role-select {
-  width: 118px;
+  width: 150px;
 }
 
 @media (max-width: 640px) {

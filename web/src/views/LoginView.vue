@@ -364,7 +364,7 @@ async function onRegister() {
 }
 
 .mh-login-brand-name {
-  font-size: 15px;
+  font-size: 22px;
   font-weight: 700;
   letter-spacing: -0.02em;
   color: #f4f7f6;
@@ -372,19 +372,19 @@ async function onRegister() {
 }
 
 .mh-login-brand-sub {
-  margin-top: 3px;
-  font-size: 11px;
+  margin-top: 4px;
+  font-size: 16.5px;
   letter-spacing: 0.03em;
   color: var(--shell-muted);
 }
 
 .mh-login-tag {
-  padding: 2px 7px;
+  padding: 3px 9px;
   border: 1px solid var(--shell-border);
   border-radius: 3px;
   background: rgba(255, 255, 255, 0.04);
   color: var(--shell-muted);
-  font-size: 11px;
+  font-size: 16px;
   letter-spacing: 0.03em;
   white-space: nowrap;
 }
@@ -395,7 +395,7 @@ async function onRegister() {
 
 .mh-login-hero h1 {
   margin: 0;
-  font-size: clamp(26px, 3vw, 36px);
+  font-size: clamp(32px, 3.6vw, 46px);
   font-weight: 700;
   letter-spacing: -0.035em;
   line-height: 1.14;
@@ -403,9 +403,9 @@ async function onRegister() {
 }
 
 .mh-login-hero p {
-  margin: 14px 0 0;
+  margin: 16px 0 0;
   max-width: 44ch;
-  font-size: 12px;
+  font-size: 18px;
   line-height: 1.7;
   color: var(--shell-muted);
 }
@@ -423,7 +423,7 @@ async function onRegister() {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 11px;
+  font-size: 16px;
   letter-spacing: 0.04em;
   color: var(--shell-muted);
   margin-bottom: 6px;
@@ -522,35 +522,35 @@ async function onRegister() {
 .mh-login-fact {
   display: flex;
   align-items: baseline;
-  gap: 12px;
-  padding: 7px 0;
+  gap: 14px;
+  padding: 9px 0;
   border-bottom: 1px solid var(--shell-border);
-  font-size: 12px;
+  font-size: 18px;
   color: var(--shell-text);
   line-height: 1.5;
 }
 
 .mh-login-fact-k {
-  width: 66px;
+  width: 96px;
   flex-shrink: 0;
-  font-size: 11px;
+  font-size: 16px;
   letter-spacing: 0.04em;
   color: var(--shell-muted);
 }
 
 .mh-login-fact code {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 15.5px;
   color: #d9edf2;
 }
 
 .mh-login-brand-foot {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   margin-top: auto;
   padding-top: 16px;
-  font-size: 12px;
+  font-size: 17px;
   color: var(--shell-muted);
 }
 
@@ -572,22 +572,22 @@ async function onRegister() {
 
 .mh-login-form-wrap {
   width: 100%;
-  max-width: 372px;
+  max-width: 480px;
   margin: auto;
-  padding: 24px 20px;
+  padding: 28px 24px;
 }
 
 .mh-login-form-head h2 {
   margin: 0;
-  font-size: 21px;
+  font-size: 30px;
   font-weight: 700;
   letter-spacing: -0.03em;
   color: var(--ink);
 }
 
 .mh-login-form-head p {
-  margin: 5px 0 0;
-  font-size: 12px;
+  margin: 6px 0 0;
+  font-size: 18px;
   line-height: 1.6;
   color: var(--ink-3);
 }
@@ -604,29 +604,29 @@ async function onRegister() {
 }
 
 .mh-login-seg :deep(.mh-seg-btn) {
-  height: 27px;
-  font-size: 11px;
+  height: 38px;
+  font-size: 16.5px;
 }
 
 .mh-login-submit {
   width: 100%;
-  margin-top: 4px;
+  margin-top: 6px;
 }
 
 .mh-login-hint {
-  margin-top: 14px;
-  font-size: 11.5px;
+  margin-top: 16px;
+  font-size: 17px;
   line-height: 1.7;
   color: var(--ink-3);
 }
 
 .mh-login-hint code {
-  padding: 1px 4px;
+  padding: 2px 5px;
   border: 1px solid var(--rule);
   border-radius: 3px;
   background: var(--surface-tint);
   color: var(--ink-2);
-  font-size: 10px;
+  font-size: 15px;
 }
 
 .mh-login-form-foot {
@@ -634,8 +634,8 @@ async function onRegister() {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 14px 18px;
-  font-size: 11px;
+  padding: 16px 20px;
+  font-size: 16px;
   letter-spacing: 0.04em;
   color: var(--ink-3);
 }

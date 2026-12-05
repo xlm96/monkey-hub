@@ -402,7 +402,7 @@ onMounted(loadAll);
 }
 
 .mh-policy-label {
-  font-size: 11.5px;
+  font-size: 17px;
   font-weight: 600;
   color: var(--ink-2);
 }
@@ -418,12 +418,12 @@ onMounted(loadAll);
 }
 
 .mh-cell-sub {
-  font-size: 10px;
+  font-size: 15px;
   color: var(--ink-3);
 }
 
 .mh-error-text {
-  font-size: 10.5px;
+  font-size: 16px;
   color: var(--crit);
 }
 

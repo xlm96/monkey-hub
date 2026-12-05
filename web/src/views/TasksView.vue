@@ -339,32 +339,32 @@ onUnmounted(() => {
 }
 
 .mh-time-wrap :deep(.el-date-editor.el-input__wrapper) {
-  width: 240px;
+  width: 340px;
   flex-grow: 0;
-  padding: 0 8px;
+  padding: 0 10px;
 }
 
 .mh-time-wrap :deep(.el-range-input) {
   width: 42%;
-  font-size: 11.5px;
+  font-size: 17px;
 }
 
 .mh-time-wrap :deep(.el-range-separator) {
-  padding: 0 2px;
+  padding: 0 3px;
   flex: 0 0 auto;
-  font-size: 10.5px;
+  font-size: 15.5px;
 }
 
 .mh-filter-sn {
-  width: 180px;
+  width: 240px;
 }
 
 .mh-filter-pkg {
-  width: 218px;
+  width: 290px;
 }
 
 .mh-filter-issue {
-  width: 140px;
+  width: 190px;
 }
 
 .mh-task-cell {
@@ -383,13 +383,13 @@ onUnmounted(() => {
 }
 
 .mh-cell-sub {
-  margin-top: 1px;
-  font-size: 9.5px;
+  margin-top: 2px;
+  font-size: 14.5px;
   color: var(--ink-3);
 }
 
 .mh-dur {
-  font-size: 10.5px;
+  font-size: 16px;
   color: var(--ink-2);
   white-space: nowrap;
 }

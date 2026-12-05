@@ -517,7 +517,7 @@ onUnmounted(cleanupAll);
 }
 
 .mh-preview-title {
-  font-size: 12.5px;
+  font-size: 18.5px;
   font-weight: 700;
   color: var(--ink);
   white-space: nowrap;
@@ -526,7 +526,7 @@ onUnmounted(cleanupAll);
 }
 
 .mh-preview-serial {
-  font-size: 9.5px;
+  font-size: 14.5px;
   color: var(--ink-3);
   white-space: nowrap;
 }
@@ -555,7 +555,7 @@ onUnmounted(cleanupAll);
 }
 
 .mh-preview-label {
-  font-size: 10px;
+  font-size: 15px;
   color: var(--ink-3);
 }
 
@@ -577,10 +577,10 @@ onUnmounted(cleanupAll);
 .mh-preview-stat {
   display: flex;
   align-items: center;
-  gap: 5px;
-  padding: 4px 9px;
+  gap: 6px;
+  padding: 6px 12px;
   border-right: 1px solid var(--rule);
-  font-size: 9.5px;
+  font-size: 14.5px;
   white-space: nowrap;
 }
 
@@ -599,12 +599,12 @@ onUnmounted(cleanupAll);
 }
 
 .mh-stream-alert {
-  padding: 6px 9px;
+  padding: 8px 12px;
   border: 1px solid var(--warn-rule);
   border-radius: 3px;
   background: var(--warn-soft);
   color: var(--warn);
-  font-size: 10.5px;
+  font-size: 15.5px;
   line-height: 1.5;
 }
 
@@ -640,7 +640,7 @@ onUnmounted(cleanupAll);
   padding: 20px;
   text-align: center;
   color: var(--trace-dim);
-  font-size: 11px;
+  font-size: 16.5px;
   line-height: 1.6;
 }
 

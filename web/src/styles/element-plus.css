@@ -94,20 +94,20 @@ html.dark {
   --el-box-shadow-dark: var(--overlay-shadow);
 
   --el-font-family: var(--font-sans);
-  --el-font-size-base: 13px;
-  --el-font-size-small: 12px;
-  --el-font-size-extra-small: 11px;
-  --el-font-size-medium: 14px;
-  --el-font-size-large: 15px;
+  --el-font-size-base: 19px;
+  --el-font-size-small: 18px;
+  --el-font-size-extra-small: 16.5px;
+  --el-font-size-medium: 21px;
+  --el-font-size-large: 22.5px;
 
   --el-border-radius-base: 4px;
   --el-border-radius-small: 3px;
   --el-border-radius-round: 4px;
   --el-border-radius-circle: 999px;
 
-  --el-component-size: 30px;
-  --el-component-size-small: 25px;
-  --el-component-size-large: 36px;
+  --el-component-size: 42px;
+  --el-component-size-small: 34px;
+  --el-component-size-large: 48px;
 
   --el-transition-duration: 160ms;
   --el-transition-duration-fast: 120ms;
@@ -141,11 +141,11 @@ html.dark {
   --el-button-disabled-border-color: var(--rule);
   --el-button-disabled-text-color: color-mix(in srgb, var(--ink-3) 62%, transparent);
 
-  height: 28px;
-  padding: 0 10px;
+  height: 40px;
+  padding: 0 14px;
   border-radius: 4px;
   font-family: var(--font-sans);
-  font-size: 11.5px;
+  font-size: 17px;
   font-weight: 600;
   letter-spacing: 0;
   transition: background-color 140ms var(--ease-out),
@@ -157,16 +157,16 @@ html.dark {
 }
 
 .el-button--small {
-  height: 23px;
-  padding: 0 8px;
-  font-size: 11px;
+  height: 33px;
+  padding: 0 11px;
+  font-size: 16px;
   border-radius: 3px;
 }
 
 .el-button--large {
-  height: 34px;
-  padding: 0 14px;
-  font-size: 12.5px;
+  height: 46px;
+  padding: 0 18px;
+  font-size: 18.5px;
 }
 
 .el-button.is-round {
@@ -174,7 +174,7 @@ html.dark {
 }
 
 .el-button.is-circle {
-  width: 28px;
+  width: 40px;
   padding: 0;
 }
 
@@ -228,7 +228,7 @@ html.dark {
   padding: 0;
   border: none;
   background: transparent;
-  font-size: 11.5px;
+  font-size: 17px;
   font-weight: 600;
   text-decoration: none;
 }
@@ -339,8 +339,8 @@ html.dark {
 
 .el-input__wrapper,
 .el-select__wrapper {
-  min-height: 30px;
-  padding: 0 9px;
+  min-height: 42px;
+  padding: 0 12px;
   border-radius: 4px;
   background-color: var(--surface);
   box-shadow: 0 0 0 1px var(--rule-strong) inset;
@@ -349,13 +349,13 @@ html.dark {
 
 .el-input--small .el-input__wrapper,
 .el-select--small .el-select__wrapper {
-  min-height: 25px;
-  padding: 0 8px;
+  min-height: 34px;
+  padding: 0 10px;
 }
 
 .el-input--large .el-input__wrapper,
 .el-select--large .el-select__wrapper {
-  min-height: 36px;
+  min-height: 48px;
 }
 
 .el-input__wrapper:hover,
@@ -381,7 +381,7 @@ html.dark {
 .el-select__placeholder,
 .el-textarea__inner {
   font-family: var(--font-sans);
-  font-size: 12px;
+  font-size: 18px;
   color: var(--ink);
 }
 
@@ -417,7 +417,7 @@ html.dark {
   background: var(--surface-tint);
   color: var(--ink-2);
   border-color: var(--rule);
-  font-size: 11px;
+  font-size: 16px;
 }
 
 .el-input-number__decrease:hover,
@@ -450,12 +450,12 @@ html.dark {
 
 .el-range-input {
   color: var(--ink);
-  font-size: 11.5px;
+  font-size: 17px;
 }
 
 .el-range-separator {
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: 16px;
 }
 
 .el-picker-panel {
@@ -469,7 +469,7 @@ html.dark {
 .el-date-table th {
   color: var(--ink-3);
   border-bottom-color: var(--rule);
-  font-size: 10.5px;
+  font-size: 15.5px;
 }
 
 .el-date-table td.available:hover .el-date-table-cell__text,
@@ -537,10 +537,10 @@ html.dark {
 }
 
 .el-select-dropdown__item {
-  height: 30px;
-  line-height: 30px;
-  padding: 0 10px;
-  font-size: 12px;
+  height: 42px;
+  line-height: 42px;
+  padding: 0 12px;
+  font-size: 18px;
   color: var(--ink-2);
 }
 
@@ -562,7 +562,7 @@ html.dark {
 .el-select-dropdown__empty,
 .el-select-dropdown__loading {
   color: var(--ink-3);
-  font-size: 11.5px;
+  font-size: 17px;
 }
 
 .el-select__tags .el-tag {
@@ -571,13 +571,13 @@ html.dark {
 
 .el-dropdown-menu {
   background: var(--surface);
-  padding: 3px;
+  padding: 4px;
 }
 
 .el-dropdown-menu__item {
-  padding: 5px 9px;
+  padding: 7px 12px;
   border-radius: 3px;
-  font-size: 11.5px;
+  font-size: 17px;
   color: var(--ink-2);
   line-height: 1.45;
 }
@@ -597,9 +597,9 @@ html.dark {
   background: var(--trace-bg);
   border: 1px solid var(--trace-border);
   color: var(--trace-fg);
-  font-size: 11px;
+  font-size: 16px;
   line-height: 1.5;
-  max-width: 360px;
+  max-width: 440px;
 }
 
 .el-popper.is-dark .el-popper__arrow::before {
@@ -622,7 +622,7 @@ html.dark {
 
 .el-message__content {
   color: var(--ink);
-  font-size: 12px;
+  font-size: 18px;
   line-height: 1.5;
 }
 
@@ -663,14 +663,14 @@ html.dark {
 
 .el-message-box__title {
   color: var(--ink);
-  font-size: 13px;
+  font-size: 19px;
   font-weight: 700;
 }
 
 .el-message-box__content {
-  padding: 14px 16px;
+  padding: 16px 20px;
   color: var(--ink-2);
-  font-size: 12px;
+  font-size: 18px;
   line-height: 1.6;
 }
 
@@ -700,7 +700,7 @@ html.dark {
   --el-table-fixed-box-shadow: none;
   background: var(--surface);
   color: var(--ink);
-  font-size: 12px;
+  font-size: 18px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -713,10 +713,10 @@ html.dark {
   background: var(--surface-tint);
   border-bottom: 1px solid var(--rule);
   color: var(--ink-3);
-  font-size: 10.5px;
+  font-size: 15.5px;
   font-weight: 600;
   letter-spacing: 0.02em;
-  padding: 7px 0;
+  padding: 10px 0;
 }
 
 .el-table th.el-table__cell > .cell {
@@ -724,14 +724,14 @@ html.dark {
 }
 
 .el-table td.el-table__cell {
-  padding: 7px 0;
+  padding: 10px 0;
   border-bottom: 1px solid var(--row-sep);
   background: var(--surface);
   color: var(--ink);
 }
 
 .el-table .cell {
-  padding: 0 10px;
+  padding: 0 12px;
   line-height: 1.45;
   word-break: break-word;
 }
@@ -755,7 +755,7 @@ html.dark {
 
 .el-table__empty-text {
   color: var(--ink-3);
-  font-size: 11.5px;
+  font-size: 17px;
 }
 
 .el-table__fixed-right,
@@ -793,14 +793,14 @@ html.dark {
   --el-tag-border-color: var(--rule-strong);
   --el-tag-text-color: var(--ink-2);
   --el-tag-border-radius: 3px;
-  height: 19px;
-  padding: 0 5.5px;
+  height: 28px;
+  padding: 0 8px;
   border: 1px solid var(--el-tag-border-color);
   border-radius: 3px;
   background: var(--el-tag-bg-color);
   color: var(--el-tag-text-color);
   font-family: var(--font-sans);
-  font-size: 10px;
+  font-size: 15px;
   font-weight: 700;
   letter-spacing: 0.03em;
   line-height: 1;
@@ -882,17 +882,17 @@ html.dark {
 
 .el-dialog__title {
   color: var(--ink);
-  font-size: 13px;
+  font-size: 19.5px;
   font-weight: 700;
   letter-spacing: -0.01em;
   line-height: 1.4;
 }
 
 .el-dialog__headerbtn {
-  top: 8px;
-  right: 8px;
-  width: 28px;
-  height: 28px;
+  top: 10px;
+  right: 10px;
+  width: 36px;
+  height: 36px;
 }
 
 .el-dialog__headerbtn .el-dialog__close {
@@ -904,9 +904,9 @@ html.dark {
 }
 
 .el-dialog__body {
-  padding: 16px;
+  padding: 18px;
   color: var(--ink-2);
-  font-size: 12px;
+  font-size: 18px;
 }
 
 .el-dialog__footer {
@@ -925,17 +925,17 @@ html.dark {
 
 .el-drawer__header {
   margin: 0;
-  padding: 12px 16px;
+  padding: 14px 18px;
   border-bottom: 1px solid var(--rule);
   background: var(--surface-tint);
   color: var(--ink);
-  font-size: 13px;
+  font-size: 19.5px;
   font-weight: 700;
   line-height: 1.4;
 }
 
 .el-drawer__title {
-  font-size: 13px;
+  font-size: 19.5px;
   font-weight: 700;
 }
 
@@ -948,9 +948,9 @@ html.dark {
 }
 
 .el-drawer__body {
-  padding: 14px 16px;
+  padding: 16px 18px;
   color: var(--ink-2);
-  font-size: 12px;
+  font-size: 18px;
 }
 
 .el-drawer__footer {
@@ -968,9 +968,9 @@ html.dark {
 }
 
 .el-form-item__label {
-  padding-bottom: 4px;
+  padding-bottom: 5px;
   color: var(--ink-2);
-  font-size: 11.5px;
+  font-size: 17px;
   font-weight: 600;
   line-height: 1.45;
 }
@@ -981,8 +981,8 @@ html.dark {
 
 .el-form-item__error {
   color: var(--crit);
-  font-size: 10.5px;
-  padding-top: 3px;
+  font-size: 15.5px;
+  padding-top: 4px;
 }
 
 .el-form-item.is-error .el-input__wrapper,
@@ -1006,8 +1006,8 @@ html.dark {
   --el-checkbox-input-border-color-hover: var(--dispatch);
   --el-checkbox-text-color: var(--ink-2);
   --el-checkbox-checked-text-color: var(--ink);
-  height: 22px;
-  font-size: 12px;
+  height: 30px;
+  font-size: 18px;
 }
 
 .el-checkbox__inner {
@@ -1027,7 +1027,7 @@ html.dark {
 
 .el-checkbox__label {
   color: var(--ink-2);
-  font-size: 11.5px;
+  font-size: 17px;
   line-height: 1.5;
 }
 
@@ -1060,14 +1060,14 @@ html.dark {
 }
 
 .el-radio-button__inner {
-  height: 27px;
-  padding: 0 10px;
+  height: 38px;
+  padding: 0 14px;
   display: inline-flex;
   align-items: center;
   border-color: var(--rule-strong);
   background: var(--surface);
   color: var(--ink-2);
-  font-size: 11px;
+  font-size: 16.5px;
   font-weight: 600;
   box-shadow: none;
   transition: background-color 130ms var(--ease-out),
@@ -1108,7 +1108,7 @@ html.dark {
 
 .el-switch__label {
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: 16.5px;
 }
 
 .el-switch.is-checked .el-switch__label.is-active {
@@ -1125,11 +1125,11 @@ html.dark {
 }
 
 .el-collapse-item__header {
-  height: 34px;
+  height: 46px;
   background: transparent;
   border-bottom: 1px solid var(--rule);
   color: var(--ink-2);
-  font-size: 11.5px;
+  font-size: 17px;
   font-weight: 600;
 }
 
@@ -1143,9 +1143,9 @@ html.dark {
 }
 
 .el-collapse-item__content {
-  padding-bottom: 8px;
+  padding-bottom: 10px;
   color: var(--ink-2);
-  font-size: 12px;
+  font-size: 18px;
 }
 
 .el-divider {
@@ -1160,15 +1160,15 @@ html.dark {
 .el-divider__text {
   background: var(--surface);
   color: var(--ink-3);
-  font-size: 10.5px;
+  font-size: 15.5px;
   font-weight: 600;
   letter-spacing: 0.02em;
-  padding: 0 8px;
+  padding: 0 10px;
 }
 
 .el-descriptions {
   --el-descriptions-item-bordered-label-background: var(--surface-tint);
-  font-size: 11.5px;
+  font-size: 17px;
 }
 
 .el-descriptions__body {
@@ -1220,15 +1220,15 @@ html.dark {
 }
 
 .el-alert__title {
-  font-size: 11.5px;
+  font-size: 17px;
   font-weight: 600;
   line-height: 1.5;
 }
 
 .el-alert__description {
-  font-size: 11px;
+  font-size: 16.5px;
   color: var(--ink-3);
-  margin-top: 2px;
+  margin-top: 3px;
 }
 
 .el-alert .el-alert__icon {
@@ -1246,9 +1246,9 @@ html.dark {
 
 .el-tabs__item {
   color: var(--ink-3);
-  font-size: 12px;
+  font-size: 18px;
   font-weight: 600;
-  height: 32px;
+  height: 44px;
 }
 
 .el-tabs__item.is-active {
@@ -1270,7 +1270,7 @@ html.dark {
 
 .el-empty__description p {
   color: var(--ink-3);
-  font-size: 11.5px;
+  font-size: 17px;
 }
 
 .el-empty__image {
@@ -1291,7 +1291,7 @@ html.dark {
 
 .el-loading-spinner .el-loading-text {
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: 16.5px;
 }
 
 /* ==========================================================================
@@ -1317,5 +1317,5 @@ html.dark {
 
 .el-upload-list {
   color: var(--ink-2);
-  font-size: 11.5px;
+  font-size: 17px;
 }

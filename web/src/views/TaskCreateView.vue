@@ -457,7 +457,7 @@ onMounted(async () => {
 }
 
 .mh-create-summary {
-  font-size: 9.5px;
+  font-size: 14.5px;
   letter-spacing: 0.04em;
   color: var(--ink-3);
   white-space: nowrap;
@@ -473,14 +473,14 @@ onMounted(async () => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 20px;
-  height: 16px;
-  padding: 0 4px;
+  min-width: 28px;
+  height: 24px;
+  padding: 0 6px;
   border: 1px solid var(--rule-strong);
   border-radius: 3px;
   background: var(--surface);
   color: var(--ink-3);
-  font-size: 8.5px;
+  font-size: 13px;
   letter-spacing: 0.05em;
 }
 
@@ -501,8 +501,8 @@ onMounted(async () => {
 }
 
 .mh-apk-meta {
-  margin-top: 4px;
-  font-size: 10px;
+  margin-top: 5px;
+  font-size: 15px;
   color: var(--ink-3);
   line-height: 1.6;
 }
@@ -513,8 +513,8 @@ onMounted(async () => {
 }
 
 .mh-cell-sub {
-  margin-top: 1px;
-  font-size: 9.5px;
+  margin-top: 2px;
+  font-size: 14.5px;
   color: var(--ink-3);
 }
 
@@ -526,7 +526,7 @@ onMounted(async () => {
 }
 
 .mh-effective-text {
-  font-size: 10px;
+  font-size: 15px;
   color: var(--ink-2);
 }
 
@@ -548,7 +548,7 @@ onMounted(async () => {
 }
 
 .mh-submit-meta {
-  font-size: 10.5px;
+  font-size: 15.5px;
   color: var(--ink-3);
 }
 
@@ -558,7 +558,7 @@ onMounted(async () => {
 
 .mh-drawer-hint {
   margin: 0 0 12px;
-  font-size: 11.5px;
+  font-size: 17px;
   color: var(--ink-3);
   line-height: 1.6;
 }

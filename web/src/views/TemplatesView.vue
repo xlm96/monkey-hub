@@ -227,7 +227,7 @@ onMounted(load);
 }
 
 .mh-cell-sub {
-  font-size: 10px;
+  font-size: 15px;
   color: var(--ink-3);
 }
 

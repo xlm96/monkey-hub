@@ -492,7 +492,7 @@ onMounted(loadAll);
 }
 
 .mh-cell-sub {
-  font-size: 10.5px;
+  font-size: 15.5px;
   color: var(--ink-3);
 }
 
@@ -546,18 +546,18 @@ onMounted(loadAll);
 .mh-rack-title {
   display: flex;
   align-items: center;
-  gap: 7px;
-  font-size: 11px;
+  gap: 8px;
+  font-size: 16.5px;
   font-weight: 600;
   color: var(--ink);
 }
 
 .mh-rack-title .mono {
-  font-size: 10.5px;
+  font-size: 15.5px;
 }
 
 .mh-rack-meta {
-  font-size: 9.5px;
+  font-size: 14.5px;
   color: var(--ink-3);
   white-space: nowrap;
   overflow: hidden;
@@ -571,12 +571,12 @@ onMounted(loadAll);
 
 .mh-rack-device {
   display: grid;
-  grid-template-columns: 8px minmax(110px, 1fr) minmax(120px, 0.9fr) minmax(112px, 0.7fr) minmax(0, 0.8fr) 86px 112px;
+  grid-template-columns: 8px minmax(140px, 1fr) minmax(150px, 0.9fr) minmax(140px, 0.7fr) minmax(0, 0.8fr) 110px 140px;
   align-items: center;
-  gap: 9px;
-  padding: 7px 12px;
+  gap: 10px;
+  padding: 9px 14px;
   border-bottom: 1px solid var(--row-sep);
-  font-size: 11px;
+  font-size: 16.5px;
   transition: background 120ms var(--ease-out);
 }
 
@@ -606,7 +606,7 @@ onMounted(loadAll);
 }
 
 .mh-rack-serial {
-  font-size: 9.5px;
+  font-size: 14.5px;
   color: var(--ink-3);
   white-space: nowrap;
   overflow: hidden;
@@ -614,7 +614,7 @@ onMounted(loadAll);
 }
 
 .mh-rack-sys {
-  font-size: 9.5px;
+  font-size: 14.5px;
   color: var(--ink-3);
   white-space: nowrap;
   overflow: hidden;
@@ -634,8 +634,8 @@ onMounted(loadAll);
 }
 
 .mh-rack-empty {
-  padding: 10px 12px;
-  font-size: 8.5px;
+  padding: 12px 14px;
+  font-size: 13px;
   letter-spacing: 0.04em;
   color: var(--ink-3);
 }
@@ -646,15 +646,15 @@ onMounted(loadAll);
 }
 
 .mh-connect-title {
-  margin-bottom: 6px;
-  font-size: 12px;
+  margin-bottom: 8px;
+  font-size: 18px;
   font-weight: 700;
   color: var(--ink);
 }
 
 .mh-connect-hint {
-  margin: 0 0 9px;
-  font-size: 11.5px;
+  margin: 0 0 10px;
+  font-size: 17px;
   line-height: 1.65;
   color: var(--ink-3);
 }
@@ -664,12 +664,12 @@ onMounted(loadAll);
 }
 
 .mh-connect-hint code {
-  padding: 1px 4px;
+  padding: 2px 5px;
   border: 1px solid var(--rule);
   border-radius: 3px;
   background: var(--surface-tint);
   color: var(--ink-2);
-  font-size: 10.5px;
+  font-size: 15.5px;
 }
 
 .mh-cmd-row {
@@ -708,9 +708,9 @@ onMounted(loadAll);
 }
 
 .mh-pkg-row {
-  padding: 6px 10px;
+  padding: 8px 12px;
   border-bottom: 1px solid var(--row-sep);
-  font-size: 11px;
+  font-size: 16.5px;
   color: var(--ink-2);
 }
 

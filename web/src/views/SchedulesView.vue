@@ -454,13 +454,13 @@ onMounted(loadAll);
 }
 
 .mh-cell-sub {
-  margin-top: 1px;
-  font-size: 9.5px;
+  margin-top: 2px;
+  font-size: 14.5px;
   color: var(--ink-3);
 }
 
 .mh-cron {
-  font-size: 11px;
+  font-size: 16.5px;
   color: var(--ink);
   letter-spacing: 0.02em;
 }
@@ -480,8 +480,8 @@ onMounted(loadAll);
 }
 
 .mh-last-error {
-  margin-top: 2px;
-  font-size: 10px;
+  margin-top: 3px;
+  font-size: 15px;
   color: var(--crit);
   line-height: 1.5;
 }
@@ -520,17 +520,17 @@ onMounted(loadAll);
   margin: 14px 0 10px;
   padding-top: 12px;
   border-top: 1px solid var(--rule);
-  font-size: 11.5px;
+  font-size: 17px;
   font-weight: 700;
   color: var(--ink);
 }
 
 .mh-form-section-index {
-  padding: 1px 5px;
+  padding: 2px 6px;
   border: 1px solid var(--rule-strong);
   border-radius: 3px;
   background: var(--surface-tint);
-  font-size: 8.5px;
+  font-size: 13px;
   letter-spacing: 0.05em;
   color: var(--ink-3);
   font-weight: 500;

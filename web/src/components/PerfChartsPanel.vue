@@ -527,12 +527,12 @@ onUnmounted(() => {
 }
 
 .mh-perf-toolbar-label {
-  font-size: 11px;
+  font-size: 16.5px;
   color: var(--ink-3);
 }
 
 .mh-perf-select {
-  width: 280px;
+  width: 340px;
 }
 
 /* Unboxed hairline KPI strip */
@@ -558,15 +558,15 @@ onUnmounted(() => {
 }
 
 .mh-perf-kpi-l {
-  font-size: 9.5px;
+  font-size: 14.5px;
   color: var(--ink-3);
   white-space: nowrap;
 }
 
 .mh-perf-kpi-v {
-  margin-top: 3px;
+  margin-top: 4px;
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: 17px;
   font-weight: 600;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
@@ -597,16 +597,16 @@ onUnmounted(() => {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 7px 11px;
+  padding: 9px 14px;
   border-bottom: 1px solid var(--row-sep);
   background: var(--surface-tint);
-  font-size: 10.5px;
+  font-size: 15.5px;
   font-weight: 600;
   color: var(--ink);
 }
 
 .mh-chart-title .mono {
-  font-size: 8.5px;
+  font-size: 13px;
   letter-spacing: 0.03em;
   color: var(--ink-3);
   font-weight: 400;

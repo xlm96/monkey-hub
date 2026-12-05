@@ -164,24 +164,24 @@ async function handleDelete() {
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
-  font-size: 11.5px;
+  font-size: 17px;
   color: var(--ink);
 }
 
 .mh-bundle-desc {
-  margin-top: 7px;
-  font-size: 10.5px;
+  margin-top: 8px;
+  font-size: 15.5px;
   line-height: 1.65;
   color: var(--ink-2);
 }
 
 .mh-bundle-desc code {
-  padding: 1px 4px;
+  padding: 2px 5px;
   border: 1px solid var(--rule);
   border-radius: 3px;
   background: var(--surface);
   color: var(--ink);
-  font-size: 9.5px;
+  font-size: 14.5px;
 }
 
 .mh-bundle-desc-table {

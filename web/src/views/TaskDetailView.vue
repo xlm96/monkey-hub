@@ -464,7 +464,7 @@ onUnmounted(() => {
 
 .mh-detail-title {
   margin: 0;
-  font-size: 18px;
+  font-size: 27px;
   font-weight: 700;
   letter-spacing: -0.025em;
   line-height: 1.25;
@@ -475,9 +475,9 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 7px;
-  font-size: 10.5px;
+  gap: 14px;
+  margin-top: 8px;
+  font-size: 15.5px;
   color: var(--ink-3);
 }
 
@@ -496,17 +496,17 @@ onUnmounted(() => {
 }
 
 .mh-cell-sub {
-  font-size: 10.5px;
+  font-size: 15.5px;
   color: var(--ink-3);
 }
 
 .mh-dur {
-  font-size: 10.5px;
+  font-size: 15.5px;
   color: var(--ink-2);
 }
 
 .mh-snapshot {
-  font-size: 10px;
+  font-size: 15px;
   color: var(--ink-2);
 }
 
@@ -555,9 +555,9 @@ onUnmounted(() => {
   color: var(--trace-fg);
   border: 1px solid var(--trace-border);
   border-radius: 4px;
-  padding: 10px 12px;
+  padding: 12px 14px;
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 15.5px;
   line-height: 1.6;
   white-space: pre-wrap;
   word-break: break-all;

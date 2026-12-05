@@ -414,7 +414,7 @@ onMounted(async () => {
 
 .mh-report-title {
   margin: 0;
-  font-size: 18px;
+  font-size: 27px;
   font-weight: 700;
   letter-spacing: -0.025em;
   line-height: 1.25;
@@ -425,9 +425,9 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 7px;
-  font-size: 10.5px;
+  gap: 14px;
+  margin-top: 8px;
+  font-size: 15.5px;
   color: var(--ink-3);
 }
 
@@ -482,13 +482,13 @@ onMounted(async () => {
   align-items: center;
   justify-content: space-between;
   gap: 4px;
-  font-size: 10px;
+  font-size: 15px;
   color: var(--ink-3);
   white-space: nowrap;
 }
 
 .mh-report-k .mono {
-  font-size: 8.5px;
+  font-size: 13px;
   letter-spacing: 0.03em;
 }
 
@@ -503,8 +503,8 @@ onMounted(async () => {
 }
 
 .mh-report-v {
-  margin-top: 5px;
-  font-size: 21px;
+  margin-top: 6px;
+  font-size: 31px;
   font-weight: 700;
   letter-spacing: -0.03em;
   line-height: 1.1;
@@ -531,7 +531,7 @@ onMounted(async () => {
 }
 
 .mh-cell-sub {
-  font-size: 9.5px;
+  font-size: 14.5px;
   color: var(--ink-3);
 }
 
@@ -558,7 +558,7 @@ onMounted(async () => {
 }
 
 .mh-log-link {
-  font-size: 10.5px;
+  font-size: 15.5px;
   font-weight: 600;
   color: var(--dispatch);
   text-decoration: none;
@@ -577,17 +577,17 @@ onMounted(async () => {
 }
 
 .mh-issue-section-title {
-  margin-bottom: 5px;
-  font-size: 10.5px;
+  margin-bottom: 6px;
+  font-size: 15.5px;
   font-weight: 700;
   color: var(--ink-2);
 }
 
 .mh-issue-trace {
   margin: 0;
-  max-height: 260px;
+  max-height: 280px;
   overflow: auto;
-  font-size: 10px;
+  font-size: 15px;
 }
 
 .mh-issue-shot {
@@ -598,7 +598,7 @@ onMounted(async () => {
 
 .mh-report-loading {
   padding: 30px 0;
-  font-size: 10px;
+  font-size: 15px;
   letter-spacing: 0.06em;
   color: var(--ink-3);
 }

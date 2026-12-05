@@ -997,7 +997,7 @@ onUnmounted(() => {
 }
 
 .mh-sync {
-  font-size: 11px;
+  font-size: 16.5px;
   letter-spacing: 0.03em;
   color: var(--ink-3);
   white-space: nowrap;
@@ -1041,13 +1041,13 @@ onUnmounted(() => {
   align-items: center;
   justify-content: space-between;
   gap: 4px;
-  font-size: 10.5px;
+  font-size: 15.5px;
   color: var(--ink-3);
   white-space: nowrap;
 }
 
 .mh-metric-k .mono {
-  font-size: 9.5px;
+  font-size: 14px;
   color: var(--ink-3);
 }
 
@@ -1064,8 +1064,8 @@ onUnmounted(() => {
 .mh-metric-v {
   display: flex;
   align-items: baseline;
-  gap: 4px;
-  font-size: 20px;
+  gap: 5px;
+  font-size: 30px;
   font-weight: 700;
   letter-spacing: -0.03em;
   line-height: 1.1;
@@ -1085,7 +1085,7 @@ onUnmounted(() => {
 }
 
 .mh-metric-unit {
-  font-size: 10.5px;
+  font-size: 15.5px;
   font-weight: 500;
   letter-spacing: 0;
   color: var(--ink-3);
@@ -1127,10 +1127,10 @@ onUnmounted(() => {
 }
 
 .mh-onset-empty {
-  height: 9px;
+  height: 12px;
   display: flex;
   align-items: center;
-  font-size: 8.5px;
+  font-size: 13px;
   letter-spacing: 0.04em;
   color: var(--ink-3);
 }
@@ -1155,13 +1155,13 @@ onUnmounted(() => {
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
-  font-size: 11.5px;
+  font-size: 17px;
   font-weight: 700;
   color: var(--ink);
 }
 
 .mh-band-hint {
-  font-size: 10px;
+  font-size: 15px;
   font-weight: 400;
   color: var(--ink-3);
 }
@@ -1169,8 +1169,8 @@ onUnmounted(() => {
 .mh-legend {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 10px;
+  gap: 10px;
+  font-size: 15px;
   color: var(--ink-2);
   white-space: nowrap;
 }
@@ -1189,22 +1189,22 @@ onUnmounted(() => {
 
 .mh-host-line {
   display: grid;
-  grid-template-columns: 118px minmax(0, 1fr);
+  grid-template-columns: 165px minmax(0, 1fr);
   align-items: center;
-  gap: 8px;
+  gap: 10px;
 }
 
 .mh-host-tag {
   display: flex;
   align-items: center;
-  gap: 5px;
-  padding: 4px 7px;
+  gap: 6px;
+  padding: 5px 9px;
   border-radius: 4px;
   border: 1px solid var(--rule-strong);
   background: var(--surface);
   color: var(--ink);
   font-family: inherit;
-  font-size: 10px;
+  font-size: 15px;
   font-weight: 600;
   cursor: pointer;
   min-width: 0;
@@ -1217,7 +1217,7 @@ onUnmounted(() => {
 }
 
 .mh-host-name {
-  font-size: 9.5px;
+  font-size: 14.5px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1260,14 +1260,14 @@ onUnmounted(() => {
   z-index: 1;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 4px 7px;
+  gap: 6px;
+  padding: 5px 9px;
   border-radius: 4px;
   border: 1px solid var(--rule-strong);
   background: var(--surface);
   color: var(--ink);
   font-family: inherit;
-  font-size: 10.5px;
+  font-size: 15.5px;
   cursor: pointer;
   white-space: nowrap;
   transition: border-color 150ms var(--ease-out), background 150ms var(--ease-out),
@@ -1279,13 +1279,13 @@ onUnmounted(() => {
 }
 
 .mh-node-name {
-  max-width: 120px;
+  max-width: 160px;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .mh-node-code {
-  font-size: 9px;
+  font-size: 13.5px;
   color: var(--ink-3);
 }
 
@@ -1332,9 +1332,9 @@ onUnmounted(() => {
 .mh-track-empty {
   position: relative;
   z-index: 1;
-  padding: 2px 6px;
+  padding: 3px 8px;
   background: var(--surface-tint);
-  font-size: 8.5px;
+  font-size: 13px;
   letter-spacing: 0.04em;
   color: var(--ink-3);
 }
@@ -1367,10 +1367,10 @@ onUnmounted(() => {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 7px 12px;
+  padding: 9px 14px;
   background: var(--surface-tint);
   border-bottom: 1px solid var(--rule);
-  font-size: 11px;
+  font-size: 16.5px;
   font-weight: 600;
   color: var(--ink);
   white-space: nowrap;
@@ -1380,7 +1380,7 @@ onUnmounted(() => {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 9.5px;
+  font-size: 14.5px;
   font-weight: 500;
   color: var(--ink-3);
 }
@@ -1403,14 +1403,14 @@ onUnmounted(() => {
 .mh-task-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 11.5px;
+  font-size: 17px;
   table-layout: fixed;
 }
 
 .mh-task-table th {
-  padding: 6px 10px;
+  padding: 8px 12px;
   text-align: left;
-  font-size: 10px;
+  font-size: 15px;
   font-weight: 600;
   color: var(--ink-3);
   border-bottom: 1px solid var(--rule);
@@ -1419,11 +1419,11 @@ onUnmounted(() => {
 }
 
 .mh-task-table th.is-dur {
-  width: 92px;
+  width: 120px;
 }
 
 .mh-task-table th.is-status {
-  width: 112px;
+  width: 148px;
 }
 
 .mh-task-table td {
@@ -1467,8 +1467,8 @@ onUnmounted(() => {
 }
 
 .mh-task-sub {
-  margin-top: 1px;
-  font-size: 9.5px;
+  margin-top: 2px;
+  font-size: 14.5px;
   color: var(--ink-3);
   white-space: nowrap;
   overflow: hidden;
@@ -1476,7 +1476,7 @@ onUnmounted(() => {
 }
 
 .mh-task-dur {
-  font-size: 10.5px;
+  font-size: 15.5px;
   color: var(--ink-2);
   white-space: nowrap;
 }
@@ -1512,7 +1512,7 @@ onUnmounted(() => {
 }
 
 .mh-insp-title {
-  font-size: 12px;
+  font-size: 18px;
   font-weight: 700;
   color: var(--ink);
   line-height: 1.3;
@@ -1522,8 +1522,8 @@ onUnmounted(() => {
 }
 
 .mh-insp-sub {
-  margin-top: 2px;
-  font-size: 9.5px;
+  margin-top: 3px;
+  font-size: 14.5px;
   color: var(--ink-3);
   white-space: nowrap;
   overflow: hidden;
@@ -1531,8 +1531,8 @@ onUnmounted(() => {
 }
 
 .mh-insp-task {
-  margin-top: 4px;
-  font-size: 10px;
+  margin-top: 5px;
+  font-size: 15px;
   color: var(--ink-3);
   white-space: nowrap;
   overflow: hidden;
@@ -1556,7 +1556,7 @@ onUnmounted(() => {
   border: 0;
   background: transparent;
   color: var(--crit);
-  font-size: 8.5px;
+  font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.04em;
   cursor: pointer;
@@ -1575,8 +1575,8 @@ onUnmounted(() => {
 }
 
 .mh-insp-actions .mh-btn {
-  padding: 0 6px;
-  font-size: 10.5px;
+  padding: 0 8px;
+  font-size: 15.5px;
 }
 
 @media (max-width: 1080px) {

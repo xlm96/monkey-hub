@@ -437,10 +437,10 @@ const previewCmd = computed(() =>
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 14px 0 9px;
-  padding-top: 11px;
+  margin: 16px 0 10px;
+  padding-top: 12px;
   border-top: 1px solid var(--rule);
-  font-size: 11.5px;
+  font-size: 17px;
   font-weight: 700;
   color: var(--ink);
 }
@@ -460,8 +460,8 @@ const previewCmd = computed(() =>
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 5px;
-  font-size: 9.5px;
+  margin-bottom: 6px;
+  font-size: 14.5px;
   font-weight: 600;
   letter-spacing: 0.04em;
   color: var(--ink-3);

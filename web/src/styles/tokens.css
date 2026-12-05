@@ -208,7 +208,7 @@ html {
 
 body {
   font-family: var(--font-sans);
-  font-size: 12.5px;
+  font-size: 18.5px;
   line-height: 1.5;
   color: var(--ink);
   background: var(--ground);
@@ -358,13 +358,13 @@ html.theme-switching .mh-login-form-pane {
 .mh-stamp {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 1.5px 5.5px;
+  gap: 5px;
+  padding: 2.5px 8px;
   border-radius: 3px;
   border: 1px solid var(--rule-strong);
   background: var(--surface-tint);
   color: var(--ink-2);
-  font-size: 10px;
+  font-size: 15px;
   font-weight: 700;
   letter-spacing: 0.03em;
   line-height: 1.4;
@@ -403,21 +403,21 @@ html.theme-switching .mh-login-form-pane {
   color: var(--ink-3);
 }
 .mh-stamp.is-lg {
-  font-size: 10.5px;
-  padding: 2px 7px;
+  font-size: 16px;
+  padding: 3px 10px;
 }
 
 /* Neutral chip for tags / engines / metadata */
 .mh-chip {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 1px 5px;
+  gap: 5px;
+  padding: 2px 7px;
   border-radius: 3px;
   border: 1px solid var(--rule);
   background: var(--surface-tint);
   color: var(--ink-3);
-  font-size: 10px;
+  font-size: 15px;
   font-weight: 600;
   line-height: 1.5;
   white-space: nowrap;
@@ -434,15 +434,15 @@ html.theme-switching .mh-login-form-pane {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
-  height: 28px;
-  padding: 0 10px;
+  gap: 7px;
+  height: 40px;
+  padding: 0 14px;
   border-radius: 4px;
   border: 1px solid var(--rule-strong);
   background: var(--btn-bg);
   color: var(--ink);
   font-family: inherit;
-  font-size: 11.5px;
+  font-size: 17px;
   font-weight: 600;
   line-height: 1;
   white-space: nowrap;
@@ -501,17 +501,17 @@ html.theme-switching .mh-login-form-pane {
 }
 
 .mh-btn.is-sm {
-  height: 23px;
-  padding: 0 8px;
-  font-size: 11px;
+  height: 33px;
+  padding: 0 11px;
+  font-size: 16px;
 }
 
 .mh-icon-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  width: 34px;
+  height: 34px;
   padding: 0;
   border: 1px solid transparent;
   border-radius: 3px;
@@ -530,8 +530,8 @@ html.theme-switching .mh-login-form-pane {
 
 /* The one theme control */
 .mh-icon-toggle {
-  width: 28px;
-  height: 28px;
+  width: 40px;
+  height: 40px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -556,8 +556,8 @@ html.theme-switching .mh-login-form-pane {
 }
 
 .mh-icon-toggle svg {
-  width: 14px;
-  height: 14px;
+  width: 20px;
+  height: 20px;
   transition: transform 200ms var(--ease-out);
 }
 
@@ -567,7 +567,7 @@ html.theme-switching .mh-login-form-pane {
 
 .mh-top-divider {
   width: 1px;
-  height: 16px;
+  height: 22px;
   background: var(--rule);
   flex-shrink: 0;
 }
@@ -584,24 +584,24 @@ html.theme-switching .mh-login-form-pane {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 8px 12px;
+  gap: 10px;
+  padding: 11px 16px;
   background: var(--surface-tint);
   border-bottom: 1px solid var(--rule);
-  font-size: 11px;
+  font-size: 16.5px;
   font-weight: 600;
   color: var(--ink);
   white-space: nowrap;
 }
 
 .mh-panel-head .mh-head-meta {
-  font-size: 10px;
+  font-size: 15px;
   font-weight: 400;
   color: var(--ink-3);
 }
 
 .mh-panel-body {
-  padding: 12px;
+  padding: 16px;
 }
 
 /* Page intro line (the topbar owns the page title) */
@@ -614,9 +614,9 @@ html.theme-switching .mh-login-form-pane {
 }
 
 .mh-page-desc {
-  margin: 1px 0 0;
+  margin: 2px 0 0;
   max-width: 74ch;
-  font-size: 12px;
+  font-size: 18px;
   line-height: 1.6;
   color: var(--ink-3);
 }
@@ -648,14 +648,14 @@ html.theme-switching .mh-login-form-pane {
 }
 
 .mh-seg-btn {
-  height: 22px;
-  padding: 0 8px;
+  height: 32px;
+  padding: 0 11px;
   border: 1px solid transparent;
   border-radius: 3px;
   background: transparent;
   color: var(--ink-3);
   font-family: inherit;
-  font-size: 10.5px;
+  font-size: 15.5px;
   font-weight: 600;
   cursor: pointer;
   transition: background 120ms var(--ease-out), color 120ms var(--ease-out),
@@ -678,17 +678,17 @@ html.theme-switching .mh-login-form-pane {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  padding: 28px 16px;
+  gap: 9px;
+  padding: 36px 20px;
   text-align: center;
   color: var(--ink-3);
-  font-size: 11.5px;
+  font-size: 17px;
   line-height: 1.6;
 }
 
 .mh-empty-mark {
-  width: 34px;
-  height: 34px;
+  width: 44px;
+  height: 44px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -700,7 +700,7 @@ html.theme-switching .mh-login-form-pane {
 
 .mh-empty strong {
   color: var(--ink-2);
-  font-size: 12px;
+  font-size: 18px;
   font-weight: 600;
 }
 
@@ -709,19 +709,19 @@ html.theme-switching .mh-login-form-pane {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 14px;
   flex-wrap: wrap;
-  padding: 8px 11px;
+  padding: 10px 14px;
   border: 1px solid var(--crit-rule);
   background: var(--crit-soft);
   color: var(--crit);
   border-radius: 4px;
-  font-size: 11px;
+  font-size: 16.5px;
   line-height: 1.5;
 }
 
 .mh-banner .mono {
-  font-size: 10.5px;
+  font-size: 15.5px;
 }
 
 /* Trace / terminal surfaces */
@@ -730,9 +730,9 @@ html.theme-switching .mh-login-form-pane {
   border: 1px solid var(--trace-border);
   color: var(--trace-fg);
   border-radius: 4px;
-  padding: 8px 9px;
+  padding: 10px 12px;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 15px;
   line-height: 1.55;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
@@ -759,10 +759,10 @@ html.theme-switching .mh-login-form-pane {
   background: var(--trace-bg);
   color: var(--trace-fg);
   border: 1px solid var(--trace-border);
-  padding: 9px 11px;
+  padding: 12px 14px;
   border-radius: 4px;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 16.5px;
   line-height: 1.55;
   word-break: break-all;
   white-space: pre-wrap;
@@ -793,7 +793,7 @@ html.theme-switching .mh-login-form-pane {
 }
 
 .mh-kv {
-  padding: 6px 7px;
+  padding: 8px 10px;
   border-right: 1px solid var(--rule);
   background: transparent;
   min-width: 0;
@@ -804,14 +804,14 @@ html.theme-switching .mh-login-form-pane {
 }
 
 .mh-kv-l {
-  font-size: 9.5px;
+  font-size: 14px;
   color: var(--ink-3);
   white-space: nowrap;
 }
 
 .mh-kv-v {
-  margin-top: 2px;
-  font-size: 11px;
+  margin-top: 3px;
+  font-size: 16.5px;
   font-weight: 700;
   color: var(--ink);
   font-family: var(--font-mono);

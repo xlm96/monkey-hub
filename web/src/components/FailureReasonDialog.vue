@@ -154,7 +154,7 @@ async function copyText(text: string) {
 }
 
 .mh-reason-serial {
-  font-size: 11.5px;
+  font-size: 17px;
   font-weight: 600;
   color: var(--crit);
 }
@@ -167,7 +167,7 @@ async function copyText(text: string) {
 }
 
 .mh-log-link {
-  font-size: 10.5px;
+  font-size: 15.5px;
   font-weight: 600;
   color: var(--crit);
   text-decoration: none;
@@ -180,9 +180,9 @@ async function copyText(text: string) {
 
 .mh-reason-box {
   margin: 0;
-  max-height: 260px;
+  max-height: 280px;
   overflow: auto;
   color: var(--trace-err);
-  font-size: 10px;
+  font-size: 15px;
 }
 </style>
