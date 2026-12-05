@@ -187,7 +187,7 @@
                   <th class="is-status">状态</th>
                 </tr>
               </thead>
-              <tbody v-auto-animate>
+              <tbody>
                 <tr
                   v-for="task in filteredTasks"
                   :key="task.id"
@@ -1351,8 +1351,10 @@ onUnmounted(() => {
 .mh-split {
   display: grid;
   grid-template-columns: minmax(0, 1.12fr) minmax(320px, 0.95fr);
+  grid-template-rows: minmax(0, 1fr);
   background: var(--surface);
   height: clamp(500px, calc(100vh - 330px), 680px);
+  overflow: hidden;
 }
 
 .mh-table-pane {
@@ -1362,6 +1364,7 @@ onUnmounted(() => {
   min-width: 0;
   min-height: 0;
   height: 100%;
+  overflow: hidden;
 }
 
 .mh-pane-bar {
@@ -1590,7 +1593,9 @@ onUnmounted(() => {
 @media (max-width: 1080px) {
   .mh-split {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
     height: auto;
+    overflow: visible;
   }
   .mh-table-pane {
     border-right: none;
