@@ -64,8 +64,16 @@
         <el-table-column label="任务名称" min-width="180" show-overflow-tooltip>
           <template #default="{ row }">
             <div class="mh-task-cell">
+              <span
+                v-if="taskAlerts.hasUnreadIssue(row)"
+                class="mh-task-alert-dot"
+                :title="taskAlertTitle(row)"
+                aria-label="存在未查看异常"
+              />
               <span v-if="row.trigger_type === 'cron'" class="mh-chip mono">CRON</span>
-              <span class="mh-cell-strong">{{ row.name }}</span>
+              <button type="button" class="mh-task-link" @click="openReport(row)">
+                {{ row.name }}
+              </button>
             </div>
             <div class="mh-cell-sub mono">{{ shortId(row.id) }} · {{ row.engine_type }}</div>
           </template>
@@ -130,10 +138,10 @@
         <el-table-column label="操作" width="206" fixed="right">
           <template #default="{ row }">
             <span class="mh-row-actions">
-              <button type="button" class="mh-btn is-sm is-ghost" @click="$router.push(`/tasks/${row.id}`)">
+              <button type="button" class="mh-btn is-sm is-ghost" @click="openMonitor(row)">
                 监控
               </button>
-              <button type="button" class="mh-btn is-sm is-ghost" @click="$router.push(`/tasks/${row.id}/report`)">
+              <button type="button" class="mh-btn is-sm is-ghost" @click="openReport(row)">
                 报告
               </button>
               <button
@@ -174,6 +182,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, reactive, ref } from "vue";
+import { useRouter } from "vue-router";
 import { ElMessage } from "element-plus";
 import { http } from "@/api/http";
 import PageIntro from "@/components/PageIntro.vue";
@@ -181,8 +190,11 @@ import StatusStamp from "@/components/StatusStamp.vue";
 import FailureReasonDialog, {
   type FailureReasonItem,
 } from "@/components/FailureReasonDialog.vue";
+import { useTaskAlertsStore } from "@/stores/taskAlerts";
 import { formatDuration } from "@/types/monkey";
 
+const router = useRouter();
+const taskAlerts = useTaskAlertsStore();
 const loading = ref(false);
 const tasks = ref<any[]>([]);
 
@@ -261,6 +273,24 @@ function openFailureDialog(row: any) {
   failureTaskName.value = row.name || "";
   failureReasons.value = row.failure_reasons || [];
   failureDialogVisible.value = true;
+}
+
+function taskAlertTitle(row: any) {
+  return `存在 ${taskAlerts.getUnreadIssueCount(row)} 条未查看异常，点击任务名称查看报告`;
+}
+
+function markRowSeen(row: any) {
+  taskAlerts.markTaskSeenFromTask(row);
+}
+
+function openReport(row: any) {
+  markRowSeen(row);
+  router.push(`/tasks/${row.id}/report`);
+}
+
+function openMonitor(row: any) {
+  markRowSeen(row);
+  router.push(`/tasks/${row.id}`);
 }
 
 async function load() {
@@ -374,12 +404,41 @@ onUnmounted(() => {
   min-width: 0;
 }
 
-.mh-cell-strong {
+.mh-task-alert-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: #e0524c;
+}
+
+.mh-task-link {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
   font-weight: 600;
   color: var(--ink);
+  text-align: left;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  cursor: pointer;
+  transition: color 140ms var(--ease-out);
+}
+
+.mh-task-link:hover {
+  color: var(--dispatch);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.mh-task-link:focus-visible {
+  outline: 2px solid var(--dispatch);
+  outline-offset: 2px;
+  border-radius: 2px;
 }
 
 .mh-cell-sub {

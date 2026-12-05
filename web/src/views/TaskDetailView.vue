@@ -195,10 +195,12 @@ import PerfChartsPanel, {
   type PerfRunEntry,
 } from "@/components/PerfChartsPanel.vue";
 import ScreenPreviewDrawer from "@/components/ScreenPreviewDrawer.vue";
+import { useTaskAlertsStore } from "@/stores/taskAlerts";
 import { buildEnginePreviewCommand, formatDuration } from "@/types/monkey";
 
 const route = useRoute();
 const router = useRouter();
+const taskAlerts = useTaskAlertsStore();
 const taskId = route.params.id as string;
 
 const task = ref<any>(null);
@@ -328,6 +330,7 @@ function closePerfDrawer() {
 async function loadTask() {
   const { data } = await http.get(`/tasks/${taskId}`);
   task.value = data;
+  taskAlerts.markTaskSeenFromTask(data);
 }
 
 async function refreshAll() {

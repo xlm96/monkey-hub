@@ -286,10 +286,12 @@ import FailureReasonDialog, {
   type FailureReasonItem,
 } from "@/components/FailureReasonDialog.vue";
 import PerfChartsPanel from "@/components/PerfChartsPanel.vue";
+import { useTaskAlertsStore } from "@/stores/taskAlerts";
 import { formatDuration } from "@/types/monkey";
 
 const route = useRoute();
 const router = useRouter();
+const taskAlerts = useTaskAlertsStore();
 const taskId = route.params.id as string;
 const token = localStorage.getItem(TOKEN_KEY) || "";
 const report = ref<any>(null);
@@ -388,9 +390,21 @@ async function downloadReport(format: "html" | "zip" | "json" = "html") {
   }
 }
 
+function markReportSeen(data: any) {
+  const summary = data?.summary || {};
+  const runs: any[] = Array.isArray(data?.device_runs) ? data.device_runs : [];
+  const issueCount =
+    (summary.total_crash || 0) + (summary.total_anr || 0) + (summary.total_native_crash || 0);
+  const hasFailure =
+    (summary.failed_devices || 0) > 0 ||
+    taskAlerts.hasTaskFailure({ status: data?.task?.status, runs });
+  taskAlerts.markTaskSeen(taskId, issueCount, hasFailure);
+}
+
 onMounted(async () => {
   const { data } = await http.get(`/tasks/${taskId}/report`);
   report.value = data;
+  markReportSeen(data);
 });
 </script>
 
