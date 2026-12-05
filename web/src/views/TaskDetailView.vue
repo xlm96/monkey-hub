@@ -1,27 +1,34 @@
 <template>
   <div v-if="task" class="mh-detail">
     <div class="mh-detail-head">
-      <div class="mh-detail-heading">
-        <h2 class="mh-detail-title">{{ task.name }}</h2>
-        <div class="mh-detail-meta">
-          <StatusStamp :status="task.status" size="lg" />
-          <span class="mh-detail-meta-item">
-            压测时长 <span class="mono">{{ formatDuration(task.duration_sec) }}</span>
-          </span>
-          <span class="mh-detail-meta-item">
-            引擎 <span class="mono">{{ task.engine_type }}</span>
-          </span>
-          <span class="mh-detail-meta-item">创建人 {{ task.created_by }}</span>
-          <span class="mh-detail-meta-item mono">{{ shortId(task.id) }}</span>
+      <div class="mh-head-left">
+        <button
+          type="button"
+          class="mh-btn mh-back-btn"
+          title="返回上一级"
+          aria-label="返回上一级"
+          @click="goBack"
+        >
+          <svg viewBox="0 0 16 16" width="16" height="16" fill="none" aria-hidden="true">
+            <path d="M9.8 3.2L5 8L9.8 12.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+        <div class="mh-detail-heading">
+          <h2 class="mh-detail-title">{{ task.name }}</h2>
+          <div class="mh-detail-meta">
+            <StatusStamp :status="task.status" size="lg" />
+            <span class="mh-detail-meta-item">
+              压测时长 <span class="mono">{{ formatDuration(task.duration_sec) }}</span>
+            </span>
+            <span class="mh-detail-meta-item">
+              引擎 <span class="mono">{{ task.engine_type }}</span>
+            </span>
+            <span class="mh-detail-meta-item">创建人 {{ task.created_by }}</span>
+            <span class="mh-detail-meta-item mono">{{ shortId(task.id) }}</span>
+          </div>
         </div>
       </div>
       <div class="mh-page-actions">
-        <button type="button" class="mh-btn" @click="goBack">
-          <svg viewBox="0 0 12 12" width="11" height="11" fill="none" aria-hidden="true">
-            <path d="M7.5 2.2L3.7 6L7.5 9.8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-          <span>返回上一级</span>
-        </button>
         <button type="button" class="mh-btn" :disabled="refreshing" @click="refreshAll">
           {{ refreshing ? "刷新中…" : "刷新" }}
         </button>

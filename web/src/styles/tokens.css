@@ -629,6 +629,22 @@ html.theme-switching .mh-login-form-pane {
   flex-shrink: 0;
 }
 
+.mh-head-left {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.mh-back-btn {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  flex-shrink: 0;
+  margin-top: 1px;
+  justify-content: center;
+}
+
 .mh-toolbar {
   display: flex;
   align-items: center;

@@ -1,31 +1,38 @@
 <template>
   <div class="mh-report">
     <div class="mh-report-head">
-      <div class="mh-report-heading">
-        <h2 class="mh-report-title">
-          稳定性压测报告<template v-if="report"> · {{ report.task.name }}</template>
-        </h2>
-        <div v-if="report" class="mh-report-meta">
-          <StatusStamp :status="report.task.status" size="lg" />
-          <span class="mh-report-meta-item">
-            压测时长 <span class="mono">{{ formatDuration(report.task.duration_sec) }}</span>
-          </span>
-          <span class="mh-report-meta-item">
-            包名 <span class="mono">{{ report.task.package_name || "整机" }}</span>
-          </span>
-          <span class="mh-report-meta-item">
-            引擎 <span class="mono">{{ report.task.engine_type }}</span>
-          </span>
-          <span class="mh-report-meta-item mono">{{ shortId(taskId) }}</span>
+      <div class="mh-head-left">
+        <button
+          type="button"
+          class="mh-btn mh-back-btn"
+          title="返回上一级"
+          aria-label="返回上一级"
+          @click="goBack"
+        >
+          <svg viewBox="0 0 16 16" width="16" height="16" fill="none" aria-hidden="true">
+            <path d="M9.8 3.2L5 8L9.8 12.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+        <div class="mh-report-heading">
+          <h2 class="mh-report-title">
+            稳定性压测报告<template v-if="report"> · {{ report.task.name }}</template>
+          </h2>
+          <div v-if="report" class="mh-report-meta">
+            <StatusStamp :status="report.task.status" size="lg" />
+            <span class="mh-report-meta-item">
+              压测时长 <span class="mono">{{ formatDuration(report.task.duration_sec) }}</span>
+            </span>
+            <span class="mh-report-meta-item">
+              包名 <span class="mono">{{ report.task.package_name || "整机" }}</span>
+            </span>
+            <span class="mh-report-meta-item">
+              引擎 <span class="mono">{{ report.task.engine_type }}</span>
+            </span>
+            <span class="mh-report-meta-item mono">{{ shortId(taskId) }}</span>
+          </div>
         </div>
       </div>
       <div class="mh-page-actions">
-        <button type="button" class="mh-btn" @click="goBack">
-          <svg viewBox="0 0 12 12" width="11" height="11" fill="none" aria-hidden="true">
-            <path d="M7.5 2.2L3.7 6L7.5 9.8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-          <span>返回上一级</span>
-        </button>
         <button type="button" class="mh-btn" @click="$router.push(`/tasks/${taskId}`)">
           查看任务监控
         </button>
