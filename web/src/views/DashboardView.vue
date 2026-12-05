@@ -1352,7 +1352,7 @@ onUnmounted(() => {
   display: grid;
   grid-template-columns: minmax(0, 1.12fr) minmax(320px, 0.95fr);
   background: var(--surface);
-  min-height: 380px;
+  height: clamp(500px, calc(100vh - 330px), 680px);
 }
 
 .mh-table-pane {
@@ -1360,6 +1360,8 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  min-height: 0;
+  height: 100%;
 }
 
 .mh-pane-bar {
@@ -1396,7 +1398,8 @@ onUnmounted(() => {
 }
 
 .mh-task-scroll {
-  max-height: 396px;
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
 }
 
@@ -1408,6 +1411,9 @@ onUnmounted(() => {
 }
 
 .mh-task-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   padding: 8px 12px;
   text-align: left;
   font-size: 15px;
@@ -1486,6 +1492,8 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  min-height: 0;
+  height: 100%;
   background: var(--surface);
 }
 
@@ -1545,8 +1553,8 @@ onUnmounted(() => {
 }
 
 .mh-insp-trace {
+  flex: 1;
   min-height: 72px;
-  max-height: 132px;
   overflow-y: auto;
 }
 
@@ -1582,15 +1590,19 @@ onUnmounted(() => {
 @media (max-width: 1080px) {
   .mh-split {
     grid-template-columns: minmax(0, 1fr);
+    height: auto;
   }
   .mh-table-pane {
     border-right: none;
     border-bottom: 1px solid var(--rule);
+    height: auto;
   }
   .mh-task-scroll {
-    max-height: 300px;
+    flex: none;
+    height: 300px;
   }
   .mh-inspector {
+    height: auto;
     min-height: 320px;
   }
 }
