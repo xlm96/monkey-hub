@@ -179,49 +179,47 @@
           </div>
 
           <div class="mh-task-scroll">
-            <table class="mh-task-table">
-              <thead>
-                <tr>
-                  <th>任务 / 设备</th>
-                  <th class="is-dur">耗时</th>
-                  <th class="is-status">状态</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr
+            <div class="mh-task-list" role="table" aria-label="活跃与近期压测">
+              <div class="mh-task-head" role="row">
+                <div class="mh-task-th" role="columnheader">任务 / 设备</div>
+                <div class="mh-task-th" role="columnheader">耗时</div>
+                <div class="mh-task-th" role="columnheader">状态</div>
+              </div>
+              <div v-auto-animate class="mh-task-rows" role="rowgroup">
+                <div
                   v-for="task in filteredTasks"
                   :key="task.id"
+                  class="mh-task-row"
                   :class="{ 'is-active': selectedTaskId === task.id }"
                   :title="task.error_summary || task.name"
+                  role="row"
                   @click="selectTask(task)"
                 >
-                  <td>
+                  <div class="mh-task-td" role="cell">
                     <div class="mh-task-name">{{ task.name }}</div>
                     <div class="mh-task-sub mono">
                       {{ shortId(task.id) }} · {{ task.engine_type }} · {{ task.package_name || "整机" }}
                     </div>
-                  </td>
-                  <td class="mono mh-task-dur">{{ formatDuration(task.duration_sec) }}</td>
-                  <td>
+                  </div>
+                  <div class="mh-task-td mono mh-task-dur" role="cell">{{ formatDuration(task.duration_sec) }}</div>
+                  <div class="mh-task-td" role="cell">
                     <StatusStamp
                       :status="taskStamp(task).status"
                       :label="taskStamp(task).label"
                       :variant="taskStamp(task).variant"
                     />
-                  </td>
-                </tr>
-                <tr v-if="filteredTasks.length === 0" class="mh-row-empty">
-                  <td colspan="3">
-                    <div class="mh-empty">
-                      <div><strong>{{ tasks.length ? "该筛选下暂无任务" : "暂无压测任务" }}</strong></div>
-                      <div class="mh-muted">
-                        {{ tasks.length ? "切换到「全部」查看近期批次。" : "下发一次多机压测后，任务会实时出现在这里。" }}
-                      </div>
+                  </div>
+                </div>
+                <div v-if="filteredTasks.length === 0" key="empty" class="mh-row-empty" role="row">
+                  <div class="mh-empty">
+                    <div><strong>{{ tasks.length ? "该筛选下暂无任务" : "暂无压测任务" }}</strong></div>
+                    <div class="mh-muted">
+                      {{ tasks.length ? "切换到「全部」查看近期批次。" : "下发一次多机压测后，任务会实时出现在这里。" }}
                     </div>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -1404,67 +1402,68 @@ onUnmounted(() => {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  overflow-x: hidden;
 }
 
-.mh-task-table {
+.mh-task-list {
   width: 100%;
-  border-collapse: collapse;
   font-size: 17px;
-  table-layout: fixed;
 }
 
-.mh-task-table th {
+.mh-task-head,
+.mh-task-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 120px 148px;
+  align-items: center;
+}
+
+.mh-task-head {
   position: sticky;
   top: 0;
-  z-index: 1;
+  z-index: 2;
+  border-bottom: 1px solid var(--rule);
+  background: var(--surface);
+}
+
+.mh-task-th {
   padding: 8px 12px;
   text-align: left;
   font-size: 15px;
   font-weight: 600;
   color: var(--ink-3);
-  border-bottom: 1px solid var(--rule);
-  background: var(--surface);
   white-space: nowrap;
 }
 
-.mh-task-table th.is-dur {
-  width: 120px;
+.mh-task-rows {
+  position: relative;
 }
 
-.mh-task-table th.is-status {
-  width: 148px;
-}
-
-.mh-task-table td {
-  padding: 7px 10px;
-  border-bottom: 1px solid var(--row-sep);
-  vertical-align: middle;
-  color: var(--ink);
-}
-
-.mh-task-table tbody tr {
+.mh-task-row {
   cursor: pointer;
+  border-bottom: 1px solid var(--row-sep);
   transition: background 120ms var(--ease-out);
 }
 
-.mh-task-table tbody tr:hover {
+.mh-task-row:hover {
   background: var(--row-hover);
 }
 
-.mh-task-table tbody tr.is-active {
+.mh-task-row.is-active {
   background: var(--row-active);
 }
 
-.mh-task-table tbody tr:last-child td {
+.mh-task-row:last-child {
   border-bottom: none;
 }
 
-.mh-task-table tr.mh-row-empty {
-  cursor: default;
+.mh-task-td {
+  padding: 7px 10px;
+  color: var(--ink);
+  min-width: 0;
 }
 
-.mh-task-table tr.mh-row-empty:hover {
-  background: transparent;
+.mh-row-empty {
+  padding: 12px 10px;
 }
 
 .mh-task-name {
