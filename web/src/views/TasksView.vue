@@ -118,14 +118,9 @@
             <div class="mh-cell-sub mono">{{ shortId(row.id) }} · {{ row.engine_type }}</div>
           </template>
         </el-table-column>
-        <el-table-column label="创建时间" width="156">
+        <el-table-column label="所属用户" width="112" show-overflow-tooltip>
           <template #default="{ row }">
-            <span class="mono mh-cell-sub">{{ new Date(row.created_at).toLocaleString() }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="压测时长" width="104">
-          <template #default="{ row }">
-            <span class="mono mh-dur">{{ formatDuration(row.duration_sec) }}</span>
+            <span class="mono mh-cell-sub">{{ row.created_by || "—" }}</span>
           </template>
         </el-table-column>
         <el-table-column label="包名" min-width="150" show-overflow-tooltip>
@@ -153,6 +148,16 @@
               </el-tooltip>
             </span>
             <span v-else class="mh-muted">—</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="压测时长" width="104">
+          <template #default="{ row }">
+            <span class="mono mh-dur">{{ formatDuration(row.duration_sec) }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="创建时间" width="156">
+          <template #default="{ row }">
+            <span class="mono mh-cell-sub">{{ new Date(row.created_at).toLocaleString() }}</span>
           </template>
         </el-table-column>
         <el-table-column prop="device_count" label="设备" width="64" align="center">
